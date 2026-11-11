@@ -68,6 +68,8 @@ export const api = {
   patchMe: (patch) => request('/auth/me', { method: 'PATCH', body: patch }),
   onboard: ({ study, accent }) => request('/auth/onboard', { method: 'POST', body: { study, accent } }),
   // Per-user AI keys
+  memory: () => request('/memory'),
+  saveMemory: (content) => request('/memory', { method: 'PUT', body: { content } }),
   aiSettings: () => request('/settings/ai'),
   saveAiSettings: (patch) => request('/settings/ai', { method: 'PUT', body: patch }),
   testAiKey: (which) => request('/settings/ai/test', { method: 'POST', body: { which } }),

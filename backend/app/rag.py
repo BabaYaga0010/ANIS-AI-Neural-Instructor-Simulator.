@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 from sqlmodel import select
 
-from . import ai_keys, config
+from . import ai_keys, config, memory
 from . import db as dbmod
 from .models import LessonNote, Module, Session, TranscriptSegment
 
@@ -137,7 +137,9 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
             "key": config.ASSISTANT_API_KEY, "source": "env" if config.ASSISTANT_API_KEY else None}
 
     if ai.get("key"):
-        prompt = PROMPT.format(context=fmt_context(hits), question=question)
+        mem = memory.read().strip()
+        mem_block = f"MÉMOIRE ÉTUDIANT (contexte choisi par l'utilisateur):\n{mem}\n\n" if mem else ""
+        prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question)
         try:
             r = httpx.post(ai_keys.chat_url(ai["endpoint"]),
                            headers={"Authorization": f"Bearer {ai['key']}"},

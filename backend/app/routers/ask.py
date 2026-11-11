@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import ai_keys, rag
+from .. import ai_keys, memory, rag
 from ..db import get_session
 from ..deps import check_budget, rate_limit, record_tokens, remaining_budget
 from ..models import User
@@ -19,6 +19,10 @@ class AskIn(BaseModel):
 @router.post("/ask")
 def ask(body: AskIn, user: User = Depends(rate_limit), db=Depends(get_session)):
     question = body.question.strip()
+    if question.lower().startswith("souviens-toi:"):
+        memory.remember(question.split(":", 1)[1].strip())
+        return {"answer_md": "Bien sûr — je m'en souviendrai.", "sources": [], "tokens_used": 0,
+                "remaining_budget": None, "mode": "memory", "source": "memory"}
     if not question:
         from fastapi import HTTPException
         raise HTTPException(400, detail={"error": {"code": "validation", "message": "Question vide"}})

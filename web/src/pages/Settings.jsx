@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Check, Languages, Palette, Sparkles, LogOut, User, KeyRound, MessagesSquare, ScanEye } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Check, Languages, Palette, Sparkles, LogOut, User, KeyRound, MessagesSquare, ScanEye, BrainCircuit } from 'lucide-react'
 import AiKeyCard, { AiKeysNote } from '../components/AiKeyCard.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -12,6 +12,18 @@ export default function Settings() {
   const [accent, setAccent] = useState(() => ACCENTS.find(a => a.value === user?.accent)?.value || ACCENTS[0].value)
   const [lang, setLang] = useState(user?.lang || 'fr')
   const [saving, setSaving] = useState(false)
+  const [memory, setMemory] = useState('')
+  const [memoryLoaded, setMemoryLoaded] = useState(false)
+  const [memorySaving, setMemorySaving] = useState(false)
+  useEffect(() => {
+    api.memory().then(r => { setMemory(r?.content || ''); setMemoryLoaded(true) }).catch(() => setMemoryLoaded(true))
+  }, [])
+  const saveMemory = async () => {
+    setMemorySaving(true)
+    try { await api.saveMemory(memory); toast('Mémoire enregistrée — injectée dans chaque réponse') }
+    catch { toast('Enregistrement impossible') }
+    finally { setMemorySaving(false) }
+  }
 
   const saveMe = async (patch, msg) => {
     setSaving(true)
@@ -73,6 +85,15 @@ export default function Settings() {
           <AiKeyCard which="vlm" title="Lecture d’écran (VLM)" desc="Vision — lit les slides partagés pendant les séances BBB." icon={<ScanEye size={17} />} />
         </div>
         <AiKeysNote />
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-1 flex items-center gap-1.5"><BrainCircuit size={12} className="text-amber" />Mémoire de l'assistant</div>
+        <p className="text-xs text-muted mb-2">Markdown libre — prénom, année d'études, objectifs, faiblesses… injecté dans chaque réponse. Tapez « souviens-toi : … » dans Ask the Teacher pour l'alimenter.</p>
+        <textarea value={memory} onChange={e => setMemory(e.target.value)} disabled={!memoryLoaded}
+          rows={6} className="w-full bg-panel2 border border-border rounded-xl p-3 text-sm font-mono text-text placeholder-muted focus:outline-none focus:border-amber"
+          placeholder={'# Mémoire Virtual Teacher\n\n- Je suis en 4A Administration réseaux\n- Je prépare CC2 (janvier)…'} />
+        <div className="flex justify-end mt-2"><button onClick={saveMemory} disabled={memorySaving} className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-amber text-black hover:brightness-110">{memorySaving ? 'Enregistrement…' : 'Enregistrer la mémoire'}</button></div>
       </section>
 
       <section className="card p-5 mb-4">
