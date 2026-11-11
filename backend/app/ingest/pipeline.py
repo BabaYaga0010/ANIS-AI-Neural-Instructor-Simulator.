@@ -40,6 +40,10 @@ def download_all(rid: str, raw_dir: Path, log) -> dict:
         for name in config.BBB_FILES:
             url = f"{config.BBB_BASE}/{rid}/{name}"
             dest = raw_dir / name.replace("/", "__")
+            if dest.exists() and dest.stat().st_size > 10_000:
+                results[name] = ("ok-cached", dest.stat().st_size)
+                log(f"OK   {name} (cached, {dest.stat().st_size / 1e6:.2f} MB)")
+                continue
             try:
                 with client.stream("GET", url) as r:
                     if r.status_code == 200:
@@ -161,7 +165,9 @@ def transcribe(audio: Path, clean: Path, log) -> dict | None:
     except Exception:
         log("faster-whisper not installed — transcription skipped")
         return None
-    model = WhisperModel("small", device="cpu", compute_type="int8")
+    model_name = os.environ.get("VT_WHISPER_MODEL", "small")
+    log(f"Whisper model: {model_name}")
+    model = WhisperModel(model_name, device="cpu", compute_type="int8")
     kwargs = dict(language=None, vad_filter=True, beam_size=5)
     max_min = float(os.environ.get("VT_INGEST_MAX_MINUTES", "0") or 0)
     if max_min > 0:
