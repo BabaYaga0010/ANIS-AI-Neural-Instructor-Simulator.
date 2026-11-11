@@ -120,14 +120,28 @@ def extract_slides_text(raw: Path) -> list[str]:
     return lines
 
 
+def _has_audio(path: Path) -> bool:
+    """True only if ffprobe reports an audio stream. The screen-share video is silent — never transcribe it."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a",
+                        "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(path)],
+                       capture_output=True, text=True)
+    return "audio" in r.stdout
+
+
 def pick_audio(raw: Path) -> Path | None:
-    for cand in ["deskshare__deskshare.webm", "video__deskshare.webm", "video__deskshare.mp4",
-                 "deskshare.webm", "deskshare.mp4", "video__webcams.webm", "video__webcams.mp4",
-                 "audio.webm", "audio.mp4", "video__audio.webm"]:
+    # Prefer files WITH a real audio stream. The screen-share video may be silent —
+    # transcribing it produces no text. webcams.webm carries the mixed professor audio.
+    candidates = ["video__webcams.webm", "video__webcams.mp4", "audio.webm", "audio.mp4",
+                  "video__audio.webm", "deskshare__deskshare.webm", "video__deskshare.webm",
+                  "video__deskshare.mp4", "deskshare.webm", "deskshare.mp4"]
+    fallback = None
+    for cand in candidates:
         p = raw / cand
         if p.exists() and p.stat().st_size > 10_000:
-            return p
-    return None
+            if _has_audio(p):
+                return p
+            fallback = fallback or p
+    return fallback
 
 
 def audio_duration(path: Path) -> float:
