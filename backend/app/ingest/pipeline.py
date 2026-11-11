@@ -1,6 +1,7 @@
 """BBB playback ingestion pipeline — ported from tools/bbb-test/{main,normalize,keyframes}.py.
 Public files only (whitelist in config.BBB_FILES). No auth bypass. XML defused."""
 import json
+import os
 import re
 import subprocess
 import time
@@ -147,7 +148,12 @@ def transcribe(audio: Path, clean: Path, log) -> dict | None:
         log("faster-whisper not installed — transcription skipped")
         return None
     model = WhisperModel("small", device="cpu", compute_type="int8")
-    segments, info = model.transcribe(str(audio), language=None, vad_filter=True, beam_size=5)
+    kwargs = dict(language=None, vad_filter=True, beam_size=5)
+    max_min = float(os.environ.get("VT_INGEST_MAX_MINUTES", "0") or 0)
+    if max_min > 0:
+        kwargs["clip_timestamps"] = f"0,{int(max_min * 60)}"
+        log(f"VT_INGEST_MAX_MINUTES={max_min} — transcribing only the first {max_min} min")
+    segments, info = model.transcribe(str(audio), **kwargs)
     log(f"Detected language: {info.language} (prob {info.language_probability:.2f})")
     segs = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments]
     clean.mkdir(parents=True, exist_ok=True)

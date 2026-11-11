@@ -104,7 +104,7 @@ def signup(body: SignupIn, db=Depends(get_session)):
     if len(body.password) < 10:
         raise err("weak_password", "Mot de passe: 10 caractères minimum", 400)
     token = secrets.token_urlsafe(32)
-    role = "admin" if email in config.ADMIN_EMAILS else "student"
+    role = "admin"  # single-profile install: the ONLY profile is the owner of this installation
     u = User(username=username, email=email, full_name=(body.full_name or "").strip(),
              password_hash=hash_password(body.password),
              role=role, verified=False, verify_token=token)
