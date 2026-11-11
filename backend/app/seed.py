@@ -1,5 +1,8 @@
-"""Seed modules + fixture sessions + admin user (random password printed ONCE, dev only)."""
+"""Seed modules + fixture sessions + admin user (random password printed ONCE, dev only).
+Set SEED_ADMIN=0 to skip admin seeding (used by tests)."""
 import json
+import os
+import re
 import secrets
 import string
 from pathlib import Path
@@ -55,16 +58,26 @@ def main():
                 db.add(LessonNote(session_id=sess.id, t_s=n["t_s"], body=n["body"]))
             db.commit()
             rag.index_session(db, sess.id)
-        # admin from ADMIN_EMAILS, random password printed once
+        # admin from ADMIN_EMAILS, random password printed once — only if NO profile exists yet
+        # (single-profile install: never create a second account)
+        from sqlmodel import func as _func
+
         from .models import User
-        for email in config.ADMIN_EMAILS:
-            if db.exec(select(User).where(User.email == email)).first():
-                continue
-            pw = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
-            db.add(User(email=email, full_name="Admin SupMTI", password_hash=hash_password(pw),
-                        role="admin", verified=True))
-            db.commit()
-            print(f"[seed] ADMIN {email} password (shown once, dev only): {pw}")
+        if os.environ.get("SEED_ADMIN", "1") == "0":
+            print("[seed] SEED_ADMIN=0 — skipping admin seed")
+        elif (db.exec(select(_func.count(User.id))).one() or 0) > 0:
+            print("[seed] profile already exists — skipping admin seed (single-profile install)")
+        else:
+            for email in config.ADMIN_EMAILS:
+                if db.exec(select(User).where(User.email == email)).first():
+                    continue
+                pw = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
+                uname = re.sub(r"[^a-zA-Z0-9_.-]", "", email.split("@")[0])[:24] or "admin"
+                db.add(User(username=uname, email=email, full_name="Admin SupMTI",
+                            password_hash=hash_password(pw),
+                            role="admin", verified=True))
+                db.commit()
+                print(f"[seed] ADMIN {email} password (shown once, dev only): {pw}")
     print("[seed] done")
 
 

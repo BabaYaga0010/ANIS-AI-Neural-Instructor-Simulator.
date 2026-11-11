@@ -7,6 +7,7 @@ from sqlmodel.sql.sqltypes import UTCDateTime
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
+    username: str = Field(default="", unique=True, index=True)
     email: str = Field(unique=True, index=True)
     full_name: str = ""
     password_hash: str = ""
@@ -16,7 +17,21 @@ class User(SQLModel, table=True):
     onboarded: bool = False
     verified: bool = False
     verify_token: Optional[str] = Field(default=None, index=True)
+    study: str = ""  # JSON: {year, field, modules_interest:[ids], goals:[str], level?}
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
+
+
+class AiSettings(SQLModel, table=True):
+    __tablename__ = "ai_settings"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    profile_id: int = Field(foreign_key="user.id", unique=True, index=True)
+    assistant_endpoint: str = ""
+    assistant_model: str = ""
+    assistant_key_enc: str = ""
+    vlm_endpoint: str = ""
+    vlm_model: str = ""
+    vlm_key_enc: str = ""
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
 
 
 class Module(SQLModel, table=True):

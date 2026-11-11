@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlmodel import Session as OrmSession
 from sqlmodel import select
 
-from .. import config, rag
+from .. import ai_keys, config, rag
 from ..db import engine
 from ..models import IngestJob, LessonNote, Module, Session, TranscriptSegment
 from . import pipeline
@@ -56,11 +56,13 @@ def run_ingest_job(job_id: int):
                       "screen_share_windows": [{"start_s": s, "end_s": e} for s, e in windows],
                       "slides_text": slides,
                       "transcript": (transcript or {}).get("segments", []),
-                      "keyframes": frames}
+                      "keyframes": frames,
+                      "_frames_dir": str(lesson_dir / "frames")}
             lesson_dir.mkdir(parents=True, exist_ok=True)
             (lesson_dir / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2))
             _set(db, job, step="vlm", progress=80)
-            notes = pipeline.vlm_notes(lesson, log)
+            vlm_cfg = ai_keys.resolve(db, job.user_id)["vlm"]
+            notes = pipeline.vlm_notes(lesson, log, vlm_cfg)
             # persist session
             _set(db, job, step="store", progress=90)
             sess = Session(

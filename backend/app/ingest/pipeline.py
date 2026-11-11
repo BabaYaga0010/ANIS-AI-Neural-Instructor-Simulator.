@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from .. import config
+from .. import ai_keys, config
 
 RECORDING_ID_RE = re.compile(r"([0-9a-f]{40}-\d+)")
 
@@ -194,11 +194,48 @@ def extract_keyframes(raw: Path, windows, log, threshold=0.06, min_gap=8.0):
     return kept
 
 
-def vlm_notes(lesson: dict, log) -> list[dict]:
-    """VLM pass over keyframes — only if VLM_API_KEY configured; else empty (never invent)."""
-    if not config.VLM_API_KEY or config.VLM_API_KEY == "placeholder-vlm-key":
-        log("VLM_API_KEY not set — screen notes skipped ([unclear] not fabricated)")
+def vlm_notes(lesson: dict, log, vlm_cfg: dict | None = None) -> list[dict]:
+    """VLM pass over keyframes — profile keys first, env keys second; else skip (never invent)."""
+    import base64
+
+    import httpx
+
+    cfg = vlm_cfg or {}
+    if not cfg.get("key"):
+        log("VLM key not configured (profile or env) — screen notes skipped, [unclear] not fabricated")
         return []
-    # Real VLM call would go here (image -> text). Kept explicit and honest.
-    log("VLM_API_KEY set but VLM provider not wired yet — TO CONFIRM endpoint/model")
-    return []
+    frames = lesson.get("keyframes") or []
+    if not frames:
+        log("no keyframes — VLM pass skipped")
+        return []
+    # locate frames dir from lesson payload if available
+    frames_root = lesson.get("_frames_dir")
+    prompt = ("Tu lis une capture d'écran de cours (SupMTI). Décris en français, en 3-6 puces, "
+              "le contenu pédagogique visible (titre, notions, formules, code). "
+              "Si l'image est illisible, réponds exactement '[unclear]'. N'invente rien.")
+    notes = []
+    for fr in frames[:12]:
+        fpath = Path(frames_root) / fr["file"] if frames_root else None
+        if fpath is None or not fpath.exists():
+            continue
+        try:
+            b64 = base64.b64encode(fpath.read_bytes()).decode()
+            r = httpx.post(
+                ai_keys.chat_url(cfg["endpoint"]),
+                headers={"Authorization": f"Bearer {cfg['key']}"},
+                json={"model": cfg["model"],
+                      "messages": [{"role": "user", "content": [
+                          {"type": "text", "text": prompt},
+                          {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]}],
+                      "max_tokens": 500, "temperature": 0.1},
+                timeout=60)
+            r.raise_for_status()
+            text = r.json()["choices"][0]["message"]["content"].strip()
+            notes.append({"t_s": float(fr.get("t_s", 0.0)), "body": text})
+        except Exception as e:
+            msg = str(e)
+            if cfg["key"] in msg:
+                msg = msg.replace(cfg["key"], "***")
+            log(f"VLM frame {fr.get('file')} failed: {type(e).__name__}: {msg[:200]}")
+    log(f"VLM pass ({cfg.get('source', '?')} key): {len(notes)} note(s)")
+    return notes

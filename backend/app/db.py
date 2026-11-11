@@ -14,6 +14,7 @@ FTS_OK = False
 def init_db():
     global FTS_OK
     SQLModel.metadata.create_all(engine)
+    _migrate()
     try:
         with sqlite3.connect(config.DB_PATH) as con:
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS transcript_fts USING fts5(text, session_id UNINDEXED, start_s UNINDEXED)")
@@ -22,6 +23,22 @@ def init_db():
         FTS_OK = True
     except sqlite3.OperationalError:
         FTS_OK = False
+
+
+def _migrate():
+    """Lightweight additive migrations for existing SQLite files (no data loss)."""
+    with sqlite3.connect(config.DB_PATH) as con:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(user)").fetchall()}
+        if "username" not in cols:
+            con.execute("ALTER TABLE user ADD COLUMN username VARCHAR NOT NULL DEFAULT ''")
+            # backfill unique username from email prefix + id
+            for uid, email in con.execute("SELECT id, email FROM user").fetchall():
+                base = (email.split("@")[0] or "user")[:24]
+                con.execute("UPDATE user SET username=? WHERE id=?", (f"{base}{uid}", uid))
+            con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_user_username ON user(username)")
+        if "study" not in cols:
+            con.execute("ALTER TABLE user ADD COLUMN study VARCHAR NOT NULL DEFAULT ''")
+        con.commit()
 
 
 def get_session():

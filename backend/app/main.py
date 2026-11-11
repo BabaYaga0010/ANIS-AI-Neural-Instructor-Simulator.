@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from . import config
 from .db import init_db
-from .routers import admin, ask, auth, documents, ingest, modules, quiz, search, sessions
+from .routers import admin, ask, auth, documents, ingest, modules, quiz, search, sessions, settings
 
 app = FastAPI(title="Virtual Teacher API", version="1.0.0")
 
@@ -27,7 +27,7 @@ async def unhandled(request: Request, exc: Exception):
 
 
 for r in (auth.router, modules.router, sessions.router, ingest.router, ask.router,
-          quiz.router, search.router, documents.router, admin.router):
+          quiz.router, search.router, documents.router, admin.router, settings.router):
     app.include_router(r)
 
 

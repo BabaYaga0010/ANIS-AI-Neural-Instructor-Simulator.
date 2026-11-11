@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 from sqlmodel import select
 
-from . import config
+from . import ai_keys, config
 from . import db as dbmod
 from .models import LessonNote, Module, Session, TranscriptSegment
 
@@ -122,18 +122,26 @@ def source_chips(hits):
     return chips
 
 
-def answer(question: str, hits, db, module_id, session_id):
-    """Returns (answer_md, sources, tokens_used, mode)."""
+def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None):
+    """Returns (answer_md, sources, tokens_used, source).
+
+    source: 'profile' | 'env' | 'demo-answer'
+    """
     if not hits:
         close = close_sessions(db, question, module_id, session_id, 2)
-        return "Pas couvert en classe.", close, 0, "demo-answer"
+        return "Pas couvert dans le cours.", close, 0, "demo-answer"
 
-    if config.ASSISTANT_API_KEY and config.ASSISTANT_API_KEY != "placeholder-assistant-key":
+    if ai is None:
+        ai = ai_keys.resolve(db, profile_id)["assistant"] if profile_id else {
+            "endpoint": config.ASSISTANT_API_BASE, "model": config.ASSISTANT_MODEL,
+            "key": config.ASSISTANT_API_KEY, "source": "env" if config.ASSISTANT_API_KEY else None}
+
+    if ai.get("key"):
         prompt = PROMPT.format(context=fmt_context(hits), question=question)
         try:
-            r = httpx.post(f"{config.ASSISTANT_API_BASE}/chat/completions",
-                           headers={"Authorization": f"Bearer {config.ASSISTANT_API_KEY}"},
-                           json={"model": config.ASSISTANT_MODEL,
+            r = httpx.post(ai_keys.chat_url(ai["endpoint"]),
+                           headers={"Authorization": f"Bearer {ai['key']}"},
+                           json={"model": ai["model"],
                                  "messages": [{"role": "user", "content": prompt}],
                                  "temperature": 0.2},
                            timeout=60)
@@ -141,15 +149,15 @@ def answer(question: str, hits, db, module_id, session_id):
             data = r.json()
             text = data["choices"][0]["message"]["content"].strip()
             tokens = data.get("usage", {}).get("total_tokens", 0)
-            return text, source_chips(hits), tokens, "assistant"
+            return text, source_chips(hits), tokens, ai["source"] or "env"
         except Exception:
-            pass  # fall through to deterministic mock, never invent
+            pass  # fall through to deterministic extractive mock, never invent
 
     # Deterministic extractive mock (no key / API failure): quote the best matching passage.
     best = hits[0]
     mm, ss = divmod(int(best["t_s"]), 60)
     snippet = " ".join(best["text"].split())[:600]
-    answer_md = (f"**demo-answer** — réponse extractive (aucune clé ASSISTANT_API_KEY configurée).\n\n"
+    answer_md = (f"**demo-answer** — réponse extractive (aucune clé assistant configurée).\n\n"
                  f"D'après le cours [Séance t={mm}:{ss:02d}] : {snippet}\n\n"
                  f"Sources : " + ", ".join(c["label"] for c in source_chips(hits)[:3]))
     return answer_md, source_chips(hits), 0, "demo-answer"

@@ -25,7 +25,14 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret-change-me")
 ALGORITHM = "HS256"
 TOKEN_TTL_DAYS = 30
 
+# Per-profile AI keys are Fernet-encrypted at rest; key comes from env VT_ENCRYPTION_KEY.
+VT_ENCRYPTION_KEY = os.environ.get("VT_ENCRYPTION_KEY", "")
+# SUPNTI_STRICT=1 enforces @supmti.ac.ma signups. Default off ("recommandé", not enforced).
+SUPNTI_STRICT = os.environ.get("SUPNTI_STRICT", "0") == "1"
+
 VLM_API_KEY = os.environ.get("VLM_API_KEY", "")
+VLM_API_BASE = os.environ.get("VLM_API_BASE", "https://api.openai.com/v1")
+VLM_MODEL = os.environ.get("VLM_MODEL", "gpt-4o-mini")
 ASSISTANT_API_KEY = os.environ.get("ASSISTANT_API_KEY", "")
 ASSISTANT_API_BASE = os.environ.get("ASSISTANT_API_BASE", "https://api.openai.com/v1")
 ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", "gpt-4o-mini")
