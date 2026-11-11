@@ -25,7 +25,7 @@ import InboxPage from './pages/Inbox.jsx'
 import Help from './pages/Help.jsx'
 import { api, getToken } from './lib/api.js'
 
-const PUBLIC_PATHS = ['/', '/login', '/signup', '/verify-pending']
+const PUBLIC_PATHS = ['/', '/login', '/signup', '/inscription', '/verify-pending']
 const CRUMBS = {
   '/overview': ['Accueil', 'Overview'],
   '/modules': ['Accueil', 'Modules'],
@@ -66,7 +66,7 @@ function Router() {
   // Public vitrine + auth pages
   if (PUBLIC_PATHS.includes(path)) {
     if (path === '/') return <Landing go={go} user={user} />
-    if (path === '/signup') return <Signup go={go} />
+    if (path === '/signup' || path === '/inscription') return <Signup go={go} />
     if (path === '/login') return <Login go={go} />
     return <VerifyPending go={go} />
   }
@@ -77,6 +77,7 @@ function Router() {
     if (getToken()) return <div className="min-h-screen bg-base flex items-center justify-center text-muted text-sm">Connexion…</div>
     navigateTo('/login'); return null
   }
+  if (path === '/app') { navigateTo('/overview'); return null }
   if (!user.onboarded && path !== '/onboarding') { navigateTo('/onboarding'); return null }
   if (path === '/onboarding') return <Onboarding go={go} />
 

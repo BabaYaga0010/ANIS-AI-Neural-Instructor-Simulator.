@@ -30,8 +30,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { refresh() }, [refresh])
 
-  const login = useCallback(async (email, password) => {
-    const data = await api.login({ email, password })
+  const login = useCallback(async (username, password) => {
+    const data = await api.login({ username, password })
     const u = data?.user || await api.me()
     setUser(u); applyUserAccent(u)
     return u

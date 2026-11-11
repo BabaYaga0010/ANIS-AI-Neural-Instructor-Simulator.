@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Check, Languages, Palette, Sparkles, LogOut, User } from 'lucide-react'
+import { Check, Languages, Palette, Sparkles, LogOut, User, KeyRound, MessagesSquare, ScanEye } from 'lucide-react'
+import AiKeyCard, { AiKeysNote } from '../components/AiKeyCard.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { ACCENTS, applyAccent, cacheAccent } from '../lib/accents.js'
@@ -62,6 +63,16 @@ export default function Settings() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-1 flex items-center gap-1.5"><KeyRound size={12} className="text-amber" />Clés IA</div>
+        <p className="text-[11px] text-muted mb-3">Vos propres clés pour l’assistant et la lecture d’écran — prioritaires sur la configuration serveur.</p>
+        <div className="grid md:grid-cols-2 gap-3">
+          <AiKeyCard which="assistant" title="Assistant" desc="Chat RAG — répond à vos questions depuis vos cours et documents." icon={<MessagesSquare size={17} />} />
+          <AiKeyCard which="vlm" title="Lecture d’écran (VLM)" desc="Vision — lit les slides partagés pendant les séances BBB." icon={<ScanEye size={17} />} />
+        </div>
+        <AiKeysNote />
       </section>
 
       <section className="card p-5 mb-4">

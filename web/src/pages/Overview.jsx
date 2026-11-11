@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { CalendarClock, CheckSquare, ArrowRight, Radio, ChevronRight, FileAudio, Inbox } from 'lucide-react'
+import { CalendarClock, CheckSquare, ArrowRight, Radio, ChevronRight, FileAudio, Inbox, Sparkles } from 'lucide-react'
 import CountUp from '../components/CountUp.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -23,7 +23,12 @@ export default function Overview({ go }) {
     return () => { alive = false }
   }, [])
 
+  const study = user?.study || null
+  const interest = Array.isArray(study?.modules_interest) ? study.modules_interest.map(String) : []
   const list = sessions || []
+  const interestSessions = interest.length ? list.filter(s => interest.includes(String(s.module_id))) : []
+  const pourVous = (interest.length ? interestSessions : list).slice(0, 4)
+  const studyLine = study?.field && study?.year ? `Vous êtes en ${study.field} · ${study.year}` : (study?.field || study?.year || null)
   const weekCount = list.filter(s => isThisWeek(s.date)).length
   const readyCount = list.filter(s => s.status === 'ready').length
   const latest = [...list].slice(0, 3)
@@ -36,7 +41,8 @@ export default function Overview({ go }) {
         <div className="watermark hidden md:block" aria-hidden="true">VIRTUAL TEACHER</div>
         <div>
           <h1 className="font-display font-extrabold text-3xl md:text-4xl text-text tracking-tight">Bonjour{firstName ? <>, <span className="text-amber">{firstName}</span></> : ''} 👋</h1>
-          <p className="text-sm text-muted mt-1">Voici ce que votre assistant a préparé pour vous.</p>
+          {studyLine && <p className="text-[12px] text-amber/90 mt-1.5 font-medium">{studyLine}</p>}
+          <p className="text-sm text-muted mt-0.5">Voici ce que votre assistant a préparé pour vous.</p>
         </div>
         <button onClick={() => go('/pipeline')} className="flex items-center gap-2 text-xs text-amber border border-amber/30 rounded-full px-3 py-2 hover:bg-amber/10 transition-colors">
           <Radio size={13} className="pulse-dot" /> {activeJob ? `Ingestion en cours — ${activeJob.step || 'traitement'}` : 'Nouvelle ingestion BBB'}
@@ -54,6 +60,34 @@ export default function Overview({ go }) {
             <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} suffix={s.suffix} />}</div>
           </motion.div>
         ))}
+      </div>
+
+      {/* Pour vous — sessions filtrées sur vos modules d'intérêt */}
+      <div className="card p-5 mb-4">
+        <div className="flex items-center justify-between mb-2 gap-2">
+          <div className="section-label flex items-center gap-1.5"><Sparkles size={12} className="text-amber" />Pour vous{interest.length > 0 && <span className="text-[9px] uppercase border border-amber/30 text-amber rounded px-1.5 py-0.5 ml-1">Vos modules</span>}</div>
+          <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
+        </div>
+        {sessions === null && <div className="text-sm text-muted py-4 text-center">Chargement…</div>}
+        {sessions !== null && pourVous.length === 0 && (
+          <div className="flex items-center gap-3 text-[12px] text-muted py-3">
+            <Inbox size={16} className="shrink-0" />
+            {interest.length > 0
+              ? 'Aucune séance pour vos modules d’intérêt pour l’instant — vos prochaines séances ingérées apparaîtront ici.'
+              : 'Aucune séance ingérée pour l’instant — elles apparaîtront ici dès la première ingestion.'}
+          </div>
+        )}
+        {pourVous.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-1">
+            {pourVous.map(s => (
+              <button key={s.id} onClick={() => go('/sessions')} className="text-left rounded-xl border border-border hover:border-amber/30 bg-base/60 p-3 transition-colors group">
+                <span className="text-[10px] font-bold text-amber bg-amber/10 border border-amber/25 rounded-md px-1.5 py-0.5">{s.module_code || '—'}</span>
+                <span className="block text-[12px] text-text font-medium leading-snug mt-1.5 line-clamp-2 group-hover:text-amber transition-colors">{s.title || 'Séance'}</span>
+                <span className="block text-[10px] text-muted mt-1">{fmtDate(s.date)}{s.status && <> · {s.status}</>}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-5 gap-4">

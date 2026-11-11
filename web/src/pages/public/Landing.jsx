@@ -1,15 +1,24 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { GraduationCap, ArrowRight, Radio, FileText, Sparkles, MessagesSquare, ShieldCheck, MonitorPlay, CheckCircle2 } from 'lucide-react'
+import { api } from '../../lib/api.js'
 
 const FEATURES = [
   { icon: <MonitorPlay size={18} />, title: 'Séances BBB, résumées', desc: 'Chaque enregistrement BigBlueButton est transcrit, les écrans partagés détectés, et un résumé structuré généré automatiquement.' },
   { icon: <MessagesSquare size={18} />, title: 'Questions sourcées (RAG)', desc: 'Ask the Teacher répond depuis vos cours et documents — jamais depuis le web. Chaque affirmation porte sa source.' },
   { icon: <FileText size={18} />, title: 'Documents indexés', desc: 'Supports, TP et TD déposés une fois, indexés pour toutes vos questions et révisions.' },
-  { icon: <ShieldCheck size={18} />, title: 'Réservé SupMTI', desc: 'Comptes @supmti.ac.ma uniquement. Les enregistrements de classe restent privés.' },
+  { icon: <ShieldCheck size={18} />, title: 'Pensé pour SupMTI', desc: 'Un profil par installation. Email @supmti.ac.ma recommandé, pas obligatoire. Les enregistrements restent privés.' },
 ]
 
 export default function Landing({ go, user }) {
+  const [hasProfile, setHasProfile] = useState(null) // null = loading → default CTA
+  useEffect(() => {
+    let alive = true
+    api.status().then(d => { if (alive) setHasProfile(!!d?.has_profile) }).catch(() => { if (alive) setHasProfile(null) })
+    return () => { alive = false }
+  }, [])
+  const ctaPath = user ? '/overview' : (hasProfile ? '/login' : '/inscription')
+  const ctaLabel = user ? 'Ouvrir l’app' : (hasProfile ? 'Se connecter' : 'Commencer')
   return (
     <div className="min-h-screen bg-base text-text relative overflow-hidden">
       <div className="vignette-overlay" aria-hidden="true" />
@@ -26,11 +35,10 @@ export default function Landing({ go, user }) {
         <div className="flex items-center gap-2">
           {user ? (
             <button onClick={() => go('/overview')} className="text-xs font-semibold text-[#000000] bg-amber rounded-full px-4 py-2 hover:brightness-110 transition-colors">Ouvrir l’app <ArrowRight size={12} className="inline" /></button>
+          ) : hasProfile ? (
+            <button onClick={() => go('/login')} className="text-xs font-semibold text-[#000000] bg-amber rounded-full px-4 py-2 hover:brightness-110 transition-colors">Se connecter</button>
           ) : (
-            <>
-              <button onClick={() => go('/login')} className="text-xs text-muted hover:text-text px-3 py-2 transition-colors">Se connecter</button>
-              <button onClick={() => go('/signup')} className="text-xs font-semibold text-[#000000] bg-amber rounded-full px-4 py-2 hover:brightness-110 transition-colors">Créer un compte</button>
-            </>
+            <button onClick={() => go('/inscription')} className="text-xs font-semibold text-[#000000] bg-amber rounded-full px-4 py-2 hover:brightness-110 transition-colors">Commencer</button>
           )}
         </div>
       </header>
@@ -44,15 +52,15 @@ export default function Landing({ go, user }) {
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl xl:text-6xl leading-[1.05] tracking-tight">
             L’assistant d’étude<br />qui <span className="text-amber">a assisté</span><br />à vos cours.
           </h1>
-          <p className="text-base text-muted mt-5 leading-7 max-w-lg">Virtual Teacher écoute vos séances BigBlueButton, résume, extrait vos devoirs et répond à vos questions — avec une source pour chaque affirmation. Pensé pour SupMTI, réservé aux SupMTI.</p>
+          <p className="text-base text-muted mt-5 leading-7 max-w-lg">Virtual Teacher écoute vos séances BigBlueButton, résume, extrait vos devoirs et répond à vos questions — avec une source pour chaque affirmation. Pensé pour SupMTI — adresse @supmti.ac.ma recommandée, jamais imposée.</p>
           <div className="flex flex-wrap items-center gap-3 mt-7">
-            <button onClick={() => go(user ? '/overview' : '/signup')} className="flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-2xl px-6 py-3.5 hover:brightness-110 transition-colors shadow-[0_10px_40px_-10px_rgb(var(--accent-rgb)/.45)]">
-              Étudier chez SupMTI <ArrowRight size={16} />
+            <button onClick={() => go(ctaPath)} className="flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-2xl px-6 py-3.5 hover:brightness-110 transition-colors shadow-[0_10px_40px_-10px_rgb(var(--accent-rgb)/.45)]">
+              {ctaLabel} <ArrowRight size={16} />
             </button>
             <a href="#comment" className="text-sm text-muted hover:text-text px-4 py-3 transition-colors">Comment ça marche →</a>
           </div>
           <div className="flex items-center gap-4 mt-6 text-[11px] text-muted">
-            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-ok" />@supmti.ac.ma requis</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-ok" />Email @supmti.ac.ma recommandé</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-ok" />Données privées</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 size={12} className="text-ok" />Sources citées</span>
           </div>
@@ -115,10 +123,10 @@ export default function Landing({ go, user }) {
             ))}
           </div>
           <div className="text-center mt-12">
-            <button onClick={() => go(user ? '/overview' : '/signup')} className="inline-flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-2xl px-8 py-4 hover:brightness-110 transition-colors">
-              Rejoindre SupMTI sur Virtual Teacher <ArrowRight size={16} />
+            <button onClick={() => go(ctaPath)} className="inline-flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-2xl px-8 py-4 hover:brightness-110 transition-colors">
+              {hasProfile && !user ? 'Se connecter' : 'Commencer'} <ArrowRight size={16} />
             </button>
-            <p className="text-[11px] text-muted mt-3">Compte SupMTI requis — adresse @supmti.ac.ma. Vérification par email.</p>
+            <p className="text-[11px] text-muted mt-3">Un profil par installation. Email @supmti.ac.ma recommandé — pas obligatoire.</p>
           </div>
         </div>
       </section>

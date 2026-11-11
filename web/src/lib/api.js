@@ -55,17 +55,22 @@ const qs = (params = {}) => {
 }
 
 export const api = {
-  // Auth & account
-  signup: ({ email, password, full_name }) => request('/auth/signup', { method: 'POST', body: { email, password, full_name } }),
-  login: async ({ email, password }) => {
-    const data = await request('/auth/login', { method: 'POST', body: { email, password } })
+  // Auth & account (single-profile install)
+  status: () => request('/auth/status'),
+  signup: ({ username, email, password, full_name }) => request('/auth/signup', { method: 'POST', body: { username, email, password, full_name } }),
+  login: async ({ username, password }) => {
+    const data = await request('/auth/login', { method: 'POST', body: { username, password } })
     if (data?.access_token) setToken(data.access_token)
     return data
   },
   logout: () => setToken(null),
   me: () => request('/auth/me'),
   patchMe: (patch) => request('/auth/me', { method: 'PATCH', body: patch }),
-  onboard: (module_ids) => request('/auth/onboard', { method: 'POST', body: { module_ids } }),
+  onboard: ({ study, accent }) => request('/auth/onboard', { method: 'POST', body: { study, accent } }),
+  // Per-user AI keys
+  aiSettings: () => request('/settings/ai'),
+  saveAiSettings: (patch) => request('/settings/ai', { method: 'PUT', body: patch }),
+  testAiKey: (which) => request('/settings/ai/test', { method: 'POST', body: { which } }),
   // Modules
   modules: () => request('/modules'),
   // Sessions (BBB)
