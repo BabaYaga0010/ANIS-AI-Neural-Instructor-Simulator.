@@ -27,7 +27,7 @@ export default function Intro({ onDone }) {
           <div className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/40 to-transparent sweep" aria-hidden="true" />
         </div>
         <h1 className="relative font-display font-extrabold text-4xl md:text-5xl mt-7 text-text tracking-tight logo-fade-late">Virtual <span className="text-white">Teacher</span></h1>
-        <p className="relative text-[10px] uppercase tracking-[.35em] text-muted mt-3 logo-fade-late">Monochrome · Édition Cinématique</p>
+        <p className="relative text-[10px] uppercase tracking-[.35em] text-muted mt-3 logo-fade-late">L'assistant d'études pour vos cours BBB</p>
         <p className="relative text-[10px] uppercase tracking-[.2em] text-muted/60 mt-10">Cliquer ou une touche pour passer</p>
       </div>
     </div>
