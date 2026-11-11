@@ -168,12 +168,22 @@ def transcribe(audio: Path, clean: Path, log) -> dict | None:
     model_name = os.environ.get("VT_WHISPER_MODEL", "small")
     log(f"Whisper model: {model_name}")
     model = WhisperModel(model_name, device="cpu", compute_type="int8")
-    kwargs = dict(language=None, vad_filter=True, beam_size=5)
     max_min = float(os.environ.get("VT_INGEST_MAX_MINUTES", "0") or 0)
+    # Low-memory hosts kill PyAV decoding a 2h42 WebM (3+ GB RSS). Pre-extract WAV with
+    # ffmpeg (streaming, tiny memory), then Whisper on the WAV.
+    wav = clean / "audio_16k.wav"
+    clean.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "0"]
     if max_min > 0:
-        kwargs["clip_timestamps"] = f"0,{int(max_min * 60)}"
-        log(f"VT_INGEST_MAX_MINUTES={max_min} — transcribing only the first {max_min} min")
-    segments, info = model.transcribe(str(audio), **kwargs)
+        cmd += ["-t", str(int(max_min * 60))]
+        log(f"VT_INGEST_MAX_MINUTES={max_min} — extracting only the first {max_min} min")
+    cmd += ["-i", str(audio), "-ar", "16000", "-ac", "1", str(wav)]
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode != 0 or not wav.exists():
+        log("ffmpeg audio extraction failed")
+        return None
+    kwargs = dict(language=None, vad_filter=True, beam_size=5)
+    segments, info = model.transcribe(str(wav), **kwargs)
     log(f"Detected language: {info.language} (prob {info.language_probability:.2f})")
     segs = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments]
     clean.mkdir(parents=True, exist_ok=True)
