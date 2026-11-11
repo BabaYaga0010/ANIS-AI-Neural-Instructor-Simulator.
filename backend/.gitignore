@@ -1,0 +1,6 @@
+.venv/
+data/
+.env
+dev-inbox.log
+__pycache__/
+.pytest_cache/

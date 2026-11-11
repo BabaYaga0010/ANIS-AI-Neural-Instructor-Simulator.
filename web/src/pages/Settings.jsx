@@ -1,0 +1,84 @@
+import React, { useState } from 'react'
+import { Check, Languages, Palette, Sparkles, LogOut, User } from 'lucide-react'
+import { useToast } from '../components/Toast.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { ACCENTS, applyAccent, cacheAccent } from '../lib/accents.js'
+import { api, ApiError } from '../lib/api.js'
+
+export default function Settings() {
+  const toast = useToast()
+  const { user, patchUser, logout } = useAuth()
+  const [accent, setAccent] = useState(() => ACCENTS.find(a => a.value === user?.accent)?.value || ACCENTS[0].value)
+  const [lang, setLang] = useState(user?.lang || 'fr')
+  const [saving, setSaving] = useState(false)
+
+  const saveMe = async (patch, msg) => {
+    setSaving(true)
+    try {
+      const u = await api.patchMe(patch)
+      patchUser(u?.user || u || { ...user, ...patch })
+      toast(msg)
+      return true
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Enregistrement impossible')
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const applyAccentChoice = async (a) => {
+    setAccent(a.value); applyAccent(a); cacheAccent(a)
+    await saveMe({ accent: a.value }, `Accent : ${a.name}`)
+  }
+  const applyLang = async (l) => {
+    setLang(l)
+    await saveMe({ lang: l }, l === 'fr' ? 'Langue : Français' : 'Language: English')
+  }
+
+  return (
+    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+      <h1 className="font-display font-bold text-3xl md:text-4xl text-text">Settings</h1>
+      <p className="text-sm text-muted mt-1 mb-6">Préférences de votre compte — enregistrées côté serveur.</p>
+
+      <section className="card p-5 mb-4 flex items-center gap-4">
+        <div className="w-12 h-12 rounded-full bg-amber/15 border border-amber/30 flex items-center justify-center"><User size={20} className="text-amber" /></div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold text-text truncate">{user?.full_name}</div>
+          <div className="text-[11px] text-muted truncate">{user?.email}{user?.role && <> · {user.role}</>}</div>
+        </div>
+        <button onClick={logout} className="flex items-center gap-2 text-[11px] text-bad border border-bad/30 rounded-xl px-3 py-2 hover:bg-bad/10 transition-colors"><LogOut size={13} />Se déconnecter</button>
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-3 flex items-center gap-1.5"><Palette size={12} className="text-amber" />Accent de couleur</div>
+        <div className="flex gap-3 flex-wrap">
+          {ACCENTS.map(a => (
+            <button key={a.value} onClick={() => applyAccentChoice(a)} disabled={saving} aria-label={`Accent ${a.name}`} aria-pressed={accent === a.value}
+              className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-all ${accent === a.value ? 'border-amber/60 bg-amber/5' : 'border-border hover:border-white/20'}`}
+              style={accent === a.value ? { boxShadow: `0 0 18px -4px ${a.value}66` } : undefined}>
+              <span className="w-10 h-10 rounded-full flex items-center justify-center border border-black/30" style={{ background: a.value }}>{accent === a.value && <Check size={18} strokeWidth={3} className="text-[#050505]" />}</span>
+              <span className="text-[10px] text-muted">{a.name}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-3 flex items-center gap-1.5"><Languages size={12} className="text-amber" />Langue / Language</div>
+        <div className="inline-flex rounded-xl border border-border p-1 bg-base">
+          {['fr', 'en'].map(l => (
+            <button key={l} onClick={() => applyLang(l)} disabled={saving} aria-pressed={lang === l}
+              className={`px-6 py-2 text-sm rounded-lg font-semibold transition-colors ${lang === l ? 'bg-amber text-[#000000]' : 'text-muted hover:text-text'}`}>{l === 'fr' ? 'Français' : 'English'}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5">
+        <div className="section-label mb-1 flex items-center gap-1.5"><Sparkles size={12} className="text-amber" />Notifications <span className="text-[8px] uppercase border border-border text-muted rounded px-1.5 py-0.5 ml-1">Bientôt</span></div>
+        <p className="text-[12px] text-muted leading-6 mt-2">Les notifications (résumé prêt, devoirs, digest hebdomadaire) arriveront avec le service de notification — rien n’est envoyé pour l’instant.</p>
+        <div className="mt-3 flex items-center gap-2 text-[11px] text-muted"><Sparkles size={12} className="text-amber" />Astuce : Ctrl+K ouvre la palette de commandes partout.</div>
+      </section>
+    </div>
+  )
+}

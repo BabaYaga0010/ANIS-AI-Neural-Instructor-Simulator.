@@ -1,0 +1,75 @@
+{
+  "modules": [
+    {"code": "RT301", "name": "Administration des réseaux", "professor": "M. Benali", "color": "#0ea5e9"},
+    {"code": "DM210", "name": "Développement Mobile", "professor": "Mme. Chraibi", "color": "#8b5cf6"}
+  ],
+  "sessions": [
+    {
+      "module_code": "DM210",
+      "recording_id": "4a008654c2b16f093ecfc8697e85ebc78ab8c806-1792527692812",
+      "title": "20 Octobre 2026-Partie 2",
+      "date": "2026-10-20 10:21",
+      "duration_s": 9770.6,
+      "participants": "179",
+      "status": "ready",
+      "language": "fr",
+      "summary_md": "# 20 Octobre 2026 — Partie 2\n\nCours: Développement Mobile 2A-GI 26/27\n\nSéance de travaux pratiques mobiles : mise en place de l'environnement, écrans, navigation et cycle de vie.",
+      "summary_preview": "TP mobile — environnement, écrans, navigation et cycle de vie.",
+      "key_points": [
+        "Cycle de vie d'une activité Android (onCreate, onStart, onResume, onPause)",
+        "Navigation entre écrans et passage de paramètres",
+        "Mise en place de l'environnement de développement mobile",
+        "Gestion de l'état et persistance légère côté client"
+      ],
+      "homework": [{"task": "TP: écran de liste + écran de détail avec navigation", "due": "2026-10-27"}],
+      "share_windows": [
+        {"start_s": 78.6, "end_s": 283.0},
+        {"start_s": 424.7, "end_s": 882.6},
+        {"start_s": 931.6, "end_s": 1570.1}
+      ],
+      "qa_log": [{"student": "Étudiant", "question": "Comment passer des paramètres entre deux écrans ?", "t_s": 640.0}],
+      "score": 82,
+      "transcript": [
+        {"start": 80.0, "end": 95.0, "text": "Bonjour à tous, on reprend le développement mobile. Aujourd'hui on va voir le cycle de vie d'une application."},
+        {"start": 430.0, "end": 448.0, "text": "Je partage mon écran. On commence par créer le projet et configurer l'émulateur."},
+        {"start": 640.0, "end": 660.0, "text": "Pour passer des paramètres entre deux écrans, on utilise un mécanisme de navigation avec des arguments typés."},
+        {"start": 940.0, "end": 958.0, "text": "Le cycle de vie : onCreate est appelé à la création, onStart quand l'écran devient visible, onResume quand il est au premier plan."},
+        {"start": 1600.0, "end": 1620.0, "text": "N'oubliez pas le TP pour la semaine prochaine : un écran de liste et un écran de détail avec navigation."}
+      ],
+      "notes": [
+        {"t_s": 940.0, "body": "Cycle de vie Android: onCreate → onStart → onResume → onPause → onStop → onDestroy."},
+        {"t_s": 640.0, "body": "Navigation entre écrans avec arguments typés (passerelles de paramètres entre écrans)."}
+      ]
+    },
+    {
+      "module_code": "RT301",
+      "title": "Administration des réseaux — Adressage et routage",
+      "date": "2026-10-14 09:00",
+      "duration_s": 5400.0,
+      "participants": "85",
+      "status": "ready",
+      "language": "fr",
+      "summary_md": "# Administration des réseaux — Adressage et routage\n\nAdressage IPv4/IPv6, sous-réseaux, routage statique et dynamique (OSPF).",
+      "summary_preview": "Adressage IPv4/IPv6, sous-réseaux, routage statique et OSPF.",
+      "key_points": [
+        "Sous-réseaux IPv4 : calcul de masque et plages d'hôtes",
+        "Routage statique vs dynamique",
+        "OSPF : aires, coût et convergence",
+        "Dépannage avec ping, traceroute et table de routage"
+      ],
+      "homework": [{"task": "TD: plan d'adressage pour 3 sous-réseaux", "due": "2026-10-21"}],
+      "share_windows": [{"start_s": 120.0, "end_s": 1500.0}],
+      "qa_log": [],
+      "score": 75,
+      "transcript": [
+        {"start": 125.0, "end": 145.0, "text": "On commence par l'adressage IPv4 : comment calculer un masque de sous-réseau."},
+        {"start": 600.0, "end": 620.0, "text": "Le routage statique est simple mais ne passe pas à l'échelle ; OSPF converge automatiquement."},
+        {"start": 1100.0, "end": 1125.0, "text": "Pour dépanner, ping puis traceroute, et on vérifie la table de routage avec show ip route."}
+      ],
+      "notes": [
+        {"t_s": 125.0, "body": "Calcul de sous-réseau IPv4 : masque, adresse réseau, broadcast, plage d'hôtes."},
+        {"t_s": 600.0, "body": "Routage statique vs OSPF : convergence automatique, aires et coût."}
+      ]
+    }
+  ]
+}

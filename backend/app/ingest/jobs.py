@@ -1,0 +1,122 @@
+"""Background ingest job: download public BBB files -> normalize -> transcribe -> keyframes -> notes -> DB."""
+import json
+import threading
+from pathlib import Path
+
+from sqlmodel import Session as OrmSession
+from sqlmodel import select
+
+from .. import config, rag
+from ..db import engine
+from ..models import IngestJob, LessonNote, Module, Session, TranscriptSegment
+from . import pipeline
+
+
+def _log_job(db, job: IngestJob, msg: str):
+    tail = json.loads(job.log_tail or "[]")
+    tail.append(msg)
+    job.log_tail = json.dumps(tail[-50:])
+    db.add(job)
+    db.commit()
+
+
+def _set(db, job: IngestJob, **kw):
+    for k, v in kw.items():
+        setattr(job, k, v)
+    db.add(job)
+    db.commit()
+
+
+def run_ingest_job(job_id: int):
+    with OrmSession(engine) as db:
+        job = db.get(IngestJob, job_id)
+        if job is None:
+            return
+        _set(db, job, status="running", step="download", progress=5)
+        out_dir = Path(config.DATA_DIR) / job.recording_id
+        raw, clean, lesson_dir = out_dir / "raw", out_dir / "clean", out_dir / "lesson"
+        log = lambda m: _log_job(db, job, m)  # noqa: E731
+        try:
+            pipeline.download_all(job.recording_id, raw, log)
+            _set(db, job, step="parse", progress=30)
+            meta = pipeline.parse_metadata(raw)
+            windows = pipeline.parse_deskshare(raw)
+            slides = pipeline.extract_slides_text(raw)
+            _set(db, job, step="keyframes", progress=45)
+            frames = pipeline.extract_keyframes(raw, windows, log)
+            _set(db, job, step="transcribe", progress=60)
+            audio = pipeline.pick_audio(raw)
+            transcript = None
+            if audio:
+                log(f"transcribing {audio.name} ({pipeline.audio_duration(audio):.0f}s)")
+                transcript = pipeline.transcribe(audio, clean, log)
+            else:
+                log("no audio file found among candidates")
+            lesson = {"meta": meta, "language": (transcript or {}).get("language"),
+                      "screen_share_windows": [{"start_s": s, "end_s": e} for s, e in windows],
+                      "slides_text": slides,
+                      "transcript": (transcript or {}).get("segments", []),
+                      "keyframes": frames}
+            lesson_dir.mkdir(parents=True, exist_ok=True)
+            (lesson_dir / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=2))
+            _set(db, job, step="vlm", progress=80)
+            notes = pipeline.vlm_notes(lesson, log)
+            # persist session
+            _set(db, job, step="store", progress=90)
+            sess = Session(
+                module_id=_module_for(meta.get("course", "")),
+                recording_id=job.recording_id,
+                title=meta.get("title") or f"Recording {job.recording_id[-6:]}",
+                date=meta.get("date") or "",
+                duration_s=float(meta.get("duration_s") or 0),
+                participants=str(meta.get("participants") or ""),
+                status="ready",
+                language=(transcript or {}).get("language") or "fr",
+                summary_md=f"# {meta.get('title', 'Enregistrement')}\n\nCours: {meta.get('course', '')}",
+                summary_preview=(meta.get("title") or "")[:200],
+                share_windows=json.dumps([{"start_s": s, "end_s": e} for s, e in windows]),
+                score=0,
+            )
+            db.add(sess)
+            db.commit()
+            db.refresh(sess)
+            for seg in (transcript or {}).get("segments", []):
+                db.add(TranscriptSegment(session_id=sess.id, start_s=seg["start"],
+                                         end_s=seg["end"], text=seg["text"]))
+            for i, note in enumerate(notes):
+                db.add(LessonNote(session_id=sess.id, t_s=note.get("t_s", 0.0), body=note.get("body", "")))
+            # add a note from slides so RAG has something even without VLM
+            if slides:
+                db.add(LessonNote(session_id=sess.id, t_s=0.0, body="Slides: " + " | ".join(slides)[:2000]))
+            db.commit()
+            rag.index_session(db, sess.id)
+            _set(db, job, status="done", step="done", progress=100, session_id=sess.id)
+            log("ingest complete")
+        except Exception as e:
+            log(f"ERROR: {type(e).__name__}: {e}")
+            _set(db, job, status="error", step="error")
+
+
+def _module_for(course: str) -> int:
+    """Map a BBB course name to a module; default to first module."""
+    with OrmSession(engine) as db:
+        mods = db.exec(select(Module)).all()
+        if not mods:
+            raise RuntimeError("no modules seeded")
+        c = (course or "").lower()
+        for m in mods:
+            if m.code.lower() in c or m.name.lower()[:20] in c:
+                return m.id
+        if "mobile" in c:
+            for m in mods:
+                if m.code == "DM210":
+                    return m.id
+        if "r\u00e9seau" in c or "network" in c:
+            for m in mods:
+                if m.code == "RT301":
+                    return m.id
+        return mods[0].id
+
+
+def start_job(job_id: int):
+    threading.Thread(target=run_ingest_job, args=(job_id,), daemon=True).start()
