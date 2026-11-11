@@ -7,6 +7,7 @@ Base URL dev: http://127.0.0.1:8000. Web (Vite dev): http://127.0.0.1:5173, prox
 - The app is single-user: ONE profile per installation. First launch shows "Créer votre profil"
   (public landing → "Commencer" CTA). Username (3-32 chars) + email + password (≥10 chars).
   Email required (SupMTI @supmti.ac.ma shown as "recommandé", not enforced; strict @supmti.ac.ma check stays behind env flag SUPNTI_STRICT=1).
+- NO SSO/OIDC: the install is single-user with username+password; no school identity provider is involved. (Research kept in docs/ for reference, unused.)
 - POST /api/auth/signup {username, email, password, full_name?} → creates the ONLY profile; 409 profile_exists afterwards.
 - GET /api/auth/status → {has_profile: bool} (drives landing: "Créer votre profil" vs "Se connecter").
 - POST /api/auth/login {username, password} → 200 {access_token, user}.
