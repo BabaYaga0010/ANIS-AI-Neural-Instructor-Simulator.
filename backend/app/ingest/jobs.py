@@ -1,5 +1,6 @@
 """Background ingest job: download public BBB files -> normalize -> transcribe -> keyframes -> notes -> DB."""
 import json
+import re
 import threading
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from .. import ai_keys, config, rag
 from ..db import engine
 from ..models import IngestJob, LessonNote, Module, Session, TranscriptSegment
 from . import pipeline
+
+_BBB_BOILER = re.compile(
+    r"(?i)(welcome\s+to\s+bigbluebutton|bigbluebutton\s+is\s+an\s+open\s+source|designed\s+for\s+online\s+learning)")
 
 
 def _log_job(db, job: IngestJob, msg: str):
@@ -111,9 +115,10 @@ def run_ingest_job(job_id: int):
                                          end_s=seg["end"], text=seg["text"]))
             for i, note in enumerate(notes):
                 db.add(LessonNote(session_id=sess.id, t_s=note.get("t_s", 0.0), body=note.get("body", "")))
-            # add a note from slides so RAG has something even without VLM
-            if slides:
-                db.add(LessonNote(session_id=sess.id, t_s=0.0, body="Slides: " + " | ".join(slides)[:2000]))
+            # add a note from slides so RAG has something even without VLM — drop BBB boilerplate
+            slides_clean = [ln for ln in (slides or []) if not _BBB_BOILER.search(ln or "")]
+            if slides_clean:
+                db.add(LessonNote(session_id=sess.id, t_s=0.0, body="Slides: " + " | ".join(slides_clean)[:2000]))
             db.commit()
             rag.index_session(db, sess.id)
             _set(db, job, status="done", step="done", progress=100, session_id=sess.id)

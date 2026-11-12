@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from pathlib import Path
 
@@ -188,6 +189,30 @@ def close_sessions(db, question: str, module_id: int | None, session_id: int | N
     return out
 
 
+def seance_digest_md(db, session_id: int, max_chars: int = 2600):
+    """Compact, authoritative digest of one séance for prompt injection (~1200 tokens)."""
+    s = db.get(Session, session_id)
+    if s is None:
+        return None
+    mod = db.get(Module, s.module_id)
+    def _j(v):
+        try:
+            return json.loads(v or "[]")
+        except Exception:
+            return []
+    key_points = _j(s.key_points)
+    homework = _j(s.homework)
+    parts = [f"MODULE: {mod.code if mod else ''} — {mod.name if mod else ''}",
+             f"SÉANCE: {s.title}",
+             f"DATE: {s.date or '?'} · DURÉE: {int((s.duration_s or 0)//60)} min · PARTICIPANTS: {s.participants or '?'}",
+             f"RÉSUMÉ: {(s.summary_md or '').strip()[:700]}"]
+    if key_points:
+        parts.append("POINTS CLÉS:\n" + "\n".join(f"- {p}" for p in key_points[:10]))
+    if homework:
+        parts.append("DEVOIRS:\n" + "\n".join(f"- {h.get('task','')} (pour {h.get('due','?')})" for h in homework[:6]))
+    return "\n\n".join(parts)[:max_chars]
+
+
 def fmt_context(hits):
     blocks = []
     for i, h in enumerate(hits, 1):
@@ -222,7 +247,7 @@ def source_chips(hits):
 
 
 def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None,
-           history: list[dict] | None = None):
+           history: list[dict] | None = None, digest: str | None = None):
     """Returns (answer_md, sources, tokens_used, source).
 
     source: 'profile' | 'env' | 'demo-answer'
@@ -239,7 +264,8 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
     if ai.get("key"):
         mem = memory.read().strip()
         mem_block = f"MÉMOIRE ÉTUDIANT (contexte choisi par l'utilisateur):\n{mem}\n\n" if mem else ""
-        prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question)
+        prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question,
+                                           digest=digest or "(aucune séance sélectionnée — contexte global)")
         # rolling 10-turn window of THIS chat session (oldest dropped), RAG stays fresh in the final message
         hist_msgs = []
         for h in (history or [])[-10:]:

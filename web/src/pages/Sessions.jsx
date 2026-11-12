@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle } from 'lucide-react'
 import AskTeacher from './AskTeacher.jsx'
@@ -38,6 +38,7 @@ export default function Sessions({ embedded = false, moduleId }) {
   const [bbbBusy, setBbbBusy] = useState(false)
   const [bbbError, setBbbError] = useState(null)
   const [ingestion, setIngestion] = useState(null) // {jobId, status, progress, log}
+  const termRef = useRef()
   const [reloadKey, setReloadKey] = useState(0)
   const [newForm, setNewForm] = useState(false)
   const [newTitle, setNewTitle] = useState('')
@@ -86,12 +87,14 @@ export default function Sessions({ embedded = false, moduleId }) {
     }
   }
 
+  useEffect(() => { termRef.current?.scrollTo({ top: termRef.current.scrollHeight }) }, [ingestion?.log])
+
   useEffect(() => {
     if (!ingestion?.jobId || ['done', 'error'].includes(ingestion.status)) return
     const t = setInterval(async () => {
       try {
         const j = await api.ingestJob(ingestion.jobId)
-        const tail = Array.isArray(j?.log_tail) ? j.log_tail[j.log_tail.length - 1] : ''
+        const tail = Array.isArray(j?.log_tail) ? j.log_tail.join('\n') : ''
         setIngestion(prev => prev ? { ...prev, status: j.status, progress: j.progress, log: tail } : prev)
         if (j.status === 'done' || j.status === 'error') {
           clearInterval(t)

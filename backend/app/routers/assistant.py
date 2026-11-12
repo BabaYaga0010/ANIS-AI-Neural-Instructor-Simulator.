@@ -152,8 +152,9 @@ def post_message(chat_id: int, body: MessageIn, user: User = Depends(rate_limit)
     scope_module, scope_session = cs.scope_module_id, cs.scope_session_id
     hits = rag.retrieve(db, question, scope_module, scope_session, k=6)
     ai = ai_keys.resolve(db, user.id)["assistant"]
+    digest = rag.seance_digest_md(db, scope_session) if scope_session else None
     answer_md, sources, tokens, source = rag.answer(
-        question, hits, db, scope_module, scope_session, ai=ai, profile_id=user.id, history=history)
+        question, hits, db, scope_module, scope_session, ai=ai, profile_id=user.id, history=history, digest=digest)
     record_tokens(db, user.id, tokens)
 
     _save(db, cs, "user", question, [], source, 0)
