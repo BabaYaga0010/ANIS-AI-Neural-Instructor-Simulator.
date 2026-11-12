@@ -125,3 +125,26 @@ class QuizCache(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     session_id: int = Field(foreign_key="session.id", unique=True)
     payload: str  # JSON
+
+
+class ChatSession(SQLModel, table=True):
+    __tablename__ = "chat_session"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    profile_id: int = Field(foreign_key="user.id", index=True)
+    title: str = "Nouvelle conversation"
+    scope_module_id: Optional[int] = Field(default=None, index=True)
+    scope_session_id: Optional[int] = Field(default=None)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
+
+
+class ChatMessage(SQLModel, table=True):
+    __tablename__ = "chat_message"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    chat_session_id: int = Field(foreign_key="chat_session.id", index=True)
+    role: str  # user | assistant
+    content: str = Field(sa_type=Text)
+    sources: str = "[]"  # JSON source chips
+    mode: str = ""      # profile | env | demo-answer | memory
+    tokens_used: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)

@@ -122,7 +122,8 @@ def source_chips(hits):
     return chips
 
 
-def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None):
+def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None,
+           history: list[dict] | None = None):
     """Returns (answer_md, sources, tokens_used, source).
 
     source: 'profile' | 'env' | 'demo-answer'
@@ -140,11 +141,18 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
         mem = memory.read().strip()
         mem_block = f"MÉMOIRE ÉTUDIANT (contexte choisi par l'utilisateur):\n{mem}\n\n" if mem else ""
         prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question)
+        # rolling 10-turn window of THIS chat session (oldest dropped), RAG stays fresh in the final message
+        hist_msgs = []
+        for h in (history or [])[-10:]:
+            role = h.get("role") if isinstance(h, dict) else None
+            content = (h.get("content") if isinstance(h, dict) else "") or ""
+            if role in ("user", "assistant") and content.strip():
+                hist_msgs.append({"role": role, "content": content[:2000]})
         try:
             r = httpx.post(ai_keys.chat_url(ai["endpoint"]),
                            headers={"Authorization": f"Bearer {ai['key']}"},
                            json={"model": ai["model"],
-                                 "messages": [{"role": "user", "content": prompt}],
+                                 "messages": hist_msgs + [{"role": "user", "content": prompt}],
                                  "temperature": 0.2},
                            timeout=60)
             r.raise_for_status()

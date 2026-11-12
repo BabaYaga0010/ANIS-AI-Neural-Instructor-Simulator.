@@ -89,6 +89,13 @@ export const api = {
   ingestJobs: () => request('/ingest'),
   // Assistant (RAG)
   ask: ({ question, module_id, session_id, history }) => request('/ask', { method: 'POST', body: { question, module_id, session_id, history } }),
+  // Assistant chat sessions (persistent, per-profile)
+  chatSessions: (moduleId) => request(`/assistant/sessions${moduleId ? `?module_id=${moduleId}` : ''}`),
+  createChatSession: (body) => request('/assistant/sessions', { method: 'POST', body }),
+  chatSession: (id) => request(`/assistant/sessions/${id}`),
+  renameChatSession: (id, title) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body: { title } }),
+  deleteChatSession: (id) => request(`/assistant/sessions/${id}`, { method: 'DELETE' }),
+  sendChatMessage: (id, question) => request(`/assistant/sessions/${id}/messages`, { method: 'POST', body: { question } }),
   revisionQuiz: ({ session_id, n = 4 }) => request('/revision/quiz', { method: 'POST', body: { session_id, n } }),
   search: ({ q, module_id }) => request(`/search${qs({ q, module_id })}`),
   // Documents

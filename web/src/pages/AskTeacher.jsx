@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Send, GraduationCap, Sparkles, FileText, Video, Ban, User, AlertCircle } from 'lucide-react'
+import { Send, GraduationCap, Sparkles, FileText, Video, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
@@ -12,30 +12,88 @@ function Md({ text }) {
   return <>{String(text || '').split(/\n{2,}/).map((p, i) => <p key={i} className="mb-1.5 last:mb-0">{p.split('\n').map((l, j) => <span key={j} className="block">{bold(l)}</span>)}</p>)}</>
 }
 
+const mapServerMessages = (msgs) => msgs.map(m => ({
+  id: `s${m.id}`,
+  role: m.role,
+  text: m.content,
+  sources: m.sources || [],
+  mode: m.mode || '',
+}))
+
 export default function AskTeacher({ embedded = false, module }) {
   const { user } = useAuth()
   const firstName = (user?.full_name || '').trim().split(/\s+/)[0] || ''
-  const [messages, setMessages] = useState([
-    { id: 'm0', role: 'assistant', text: `Salam${firstName ? ` ${firstName}` : ''} 👋 Pose-moi une question sur ${module?.name || 'ton cours'} — je réponds uniquement depuis les séances et documents ingérés, avec les sources.`, sources: [] },
-  ])
+  const [sessions, setSessions] = useState([])
+  const [currentId, setCurrentId] = useState(null)
+  const [messages, setMessages] = useState([])
+  const [modules, setModules] = useState([])       // standalone scope picker (new sessions)
+  const [newScope, setNewScope] = useState('general')
+  const [editingId, setEditingId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadingSessions, setLoadingSessions] = useState(true)
   const [source, setSource] = useState(null)
   const [budget, setBudget] = useState(null)
   const scrollRef = useRef()
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, busy])
 
+  const scopeModuleId = embedded ? module?.id : undefined
+
+  const refreshSessions = async () => {
+    try {
+      const list = await api.chatSessions(scopeModuleId)
+      setSessions(list || [])
+      return list || []
+    } catch { return [] } finally { setLoadingSessions(false) }
+  }
+
+  const openSession = async (id) => {
+    try {
+      const d = await api.chatSession(id)
+      setCurrentId(id)
+      setMessages(mapServerMessages(d?.messages || []))
+    } catch (err) {
+      console.error('open session failed', err)
+    }
+  }
+
+  // initial load: most recent session opened; empty state otherwise
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      if (!embedded) api.modules().then(m => { if (alive) setModules(Array.isArray(m) ? m : []) }).catch(() => {})
+      const list = await refreshSessions()
+      if (alive && list.length > 0) await openSession(list[0].id)
+    })()
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const newConversation = () => { setCurrentId(null); setMessages([]); setInput('') }
+
+  const ensureSession = async () => {
+    if (currentId) return currentId
+    const body = embedded
+      ? { module_id: module?.id }
+      : (newScope !== 'general' ? { module_id: Number(newScope) } : {})
+    const cs = await api.createChatSession(body)
+    setCurrentId(cs.id)
+    return cs.id
+  }
+
   const ask = async (raw) => {
     const text = raw.trim()
     if (!text || busy) return
-    const history = messages.filter(m => m.id !== 'm0').map(m => ({ role: m.role, content: m.text }))
-    setMessages(m => [...m, { id: `u${Date.now()}`, role: 'user', text }])
+    setMessages(m => [...m, { id: `u${Date.now()}`, role: 'user', text, sources: [] }])
     setInput('')
     setBusy(true)
     try {
-      const res = await api.ask({ question: text, module_id: module?.id, history })
-      setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || 'Pas de réponse.', sources: res?.sources || [] }])
+      const id = await ensureSession()
+      const res = await api.sendChatMessage(id, text)
+      setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || 'Pas de réponse.', sources: res?.sources || [], mode: res?.mode || '' }])
       if (res?.remaining_budget != null) setBudget(res.remaining_budget)
+      refreshSessions()
     } catch (err) {
       const msg = err instanceof ApiError ? (err.status === 429 ? 'Budget mensuel atteint ou trop de requêtes — réessaie plus tard.' : err.message) : 'Erreur réseau.'
       setMessages(m => [...m, { id: `e${Date.now()}`, role: 'assistant', text: `⚠️ ${msg}`, sources: [], isError: true }])
@@ -43,6 +101,24 @@ export default function AskTeacher({ embedded = false, module }) {
       setBusy(false)
     }
   }
+
+  const startRename = (s) => { setEditingId(s.id); setEditTitle(s.title) }
+  const commitRename = async () => {
+    const t = editTitle.trim()
+    if (t && editingId) { try { await api.renameChatSession(editingId, t) } catch {} }
+    setEditingId(null)
+    refreshSessions()
+  }
+  const removeSession = async (s) => {
+    if (!window.confirm(`Supprimer « ${s.title} » ?`)) return
+    try { await api.deleteChatSession(s.id) } catch {}
+    if (currentId === s.id) { setCurrentId(null); setMessages([]) }
+    refreshSessions()
+  }
+
+  const fmtDate = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) } catch { return '' } }
+
+  const current = sessions.find(s => s.id === currentId) || null
 
   const chat = (
     <div className="card h-[560px] lg:h-[640px] flex flex-col overflow-hidden">
@@ -52,8 +128,21 @@ export default function AskTeacher({ embedded = false, module }) {
           <div className="text-xs font-semibold text-text">Ask the Teacher <span className="text-amber">· IA</span></div>
           <div className="text-[10px] text-ok flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-ok pulse-dot" />RAG — réponses sourcées{budget != null && <span className="text-muted"> · budget restant : {Math.round(budget).toLocaleString()} tokens</span>}</div>
         </div>
+        {embedded && (
+          <select value={currentId ?? 'new'} onChange={e => e.target.value === 'new' ? newConversation() : openSession(Number(e.target.value))} className="ml-auto bg-base border border-border rounded-lg text-[11px] text-muted px-2 py-1.5 outline-none max-w-[160px]" aria-label="Conversation">
+            <option value="new">+ Nouvelle</option>
+            {sessions.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        )}
+        {current && !embedded && <div className="ml-auto text-[10px] text-muted border border-border rounded-full px-2 py-1 whitespace-nowrap">{current.scope_label}</div>}
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="text-center text-muted text-[12px] pt-8">
+            <GraduationCap size={28} className="mx-auto mb-2 text-amber/60" />
+            Salam{firstName ? ` ${firstName}` : ''} 👋<br />Pose-moi une question sur {module?.name || 'ton cours'} —<br />je réponds uniquement depuis les séances et documents ingérés, avec les sources.
+          </div>
+        )}
         {messages.map(msg => (
           <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
             <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-white/10' : 'bg-amber/15'}`}>
@@ -83,7 +172,7 @@ export default function AskTeacher({ embedded = false, module }) {
         )}
       </div>
       <div className="border-t border-border p-3">
-        {messages.length <= 2 && (
+        {messages.length === 0 && (
           <div className="flex gap-1.5 flex-wrap mb-2">
             {QUICK.map(q => <button key={q} onClick={() => ask(q)} className="text-[10px] text-amber border border-amber/25 rounded-full px-2 py-1 hover:bg-amber/10 transition-colors"><Sparkles size={9} className="inline mr-1" />{q}</button>)}
           </div>
@@ -96,13 +185,53 @@ export default function AskTeacher({ embedded = false, module }) {
     </div>
   )
 
+  const sidebar = (
+    <aside className="card p-3 flex flex-col gap-2 max-h-[640px]">
+      <button onClick={newConversation} className="flex items-center justify-center gap-2 text-[12px] font-semibold text-[#000000] bg-amber rounded-xl px-3 py-2.5 hover:brightness-110 transition-colors"><Plus size={14} />Nouvelle conversation</button>
+      <label className="block">
+        <span className="section-label mb-1 block">Contexte de la nouvelle discussion</span>
+        <select value={newScope} onChange={e => setNewScope(e.target.value)} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
+          <option value="general">Général (tous les modules)</option>
+          {modules.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name}</option>)}
+        </select>
+      </label>
+      <div className="flex-1 overflow-y-auto flex flex-col gap-1 min-h-0">
+        {loadingSessions && <div className="text-[11px] text-muted text-center py-4 flex items-center justify-center gap-2"><Loader2 size={12} className="animate-spin" />Chargement…</div>}
+        {!loadingSessions && sessions.length === 0 && <div className="text-[11px] text-muted text-center py-6">Aucune conversation pour l’instant.</div>}
+        {sessions.map(s => (
+          <div key={s.id} className={`group rounded-xl border px-2.5 py-2 cursor-pointer transition-colors ${s.id === currentId ? 'border-amber/40 bg-amber/5' : 'border-transparent hover:border-border hover:bg-base'}`} onClick={() => openSession(s.id)}>
+            {editingId === s.id ? (
+              <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                <input autoFocus value={editTitle} onChange={e => setEditTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setEditingId(null) }} className="flex-1 min-w-0 bg-base border border-amber/40 rounded-lg px-2 py-1 text-[11px] text-text outline-none" />
+                <button onClick={commitRename} aria-label="Valider" className="text-ok p-1"><Check size={12} /></button>
+                <button onClick={() => setEditingId(null)} aria-label="Annuler" className="text-muted p-1"><X size={12} /></button>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2">
+                <MessageSquare size={13} className="text-muted mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-medium text-text leading-4 line-clamp-2">{s.title}</div>
+                  <div className="text-[9px] text-muted mt-0.5">{s.scope_label} · {fmtDate(s.updated_at)}{s.message_count ? ` · ${s.message_count} msg` : ''}</div>
+                </div>
+                <div className="hidden group-hover:flex flex-col gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => startRename(s)} aria-label="Renommer" className="text-muted hover:text-text p-0.5"><Pencil size={11} /></button>
+                  <button onClick={() => removeSession(s)} aria-label="Supprimer" className="text-muted hover:text-bad p-0.5"><Trash2 size={11} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </aside>
+  )
+
   return (
     <>
       {embedded ? chat : (
-        <div className="p-4 md:p-6 max-w-4xl mx-auto">
+        <div className="p-4 md:p-6 max-w-6xl mx-auto">
           <h1 className="font-display font-bold text-3xl md:text-4xl text-text">Ask the <span className="text-amber">Teacher</span></h1>
-          <p className="text-sm text-muted mt-1 mb-5">L’IA a assisté au cours avec vous. Réponses sourcées depuis la séance et les documents.</p>
-          {chat}
+          <p className="text-sm text-muted mt-1 mb-5">Des conversations persistantes, sourcées depuis la séance et les documents. Chaque session garde son contexte.</p>
+          <div className="grid lg:grid-cols-[300px_1fr] gap-4 items-start">{sidebar}{chat}</div>
         </div>
       )}
       <SourcePanel source={source} onClose={() => setSource(null)} />
