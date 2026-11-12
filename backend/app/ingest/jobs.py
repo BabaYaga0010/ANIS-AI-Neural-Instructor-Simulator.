@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlmodel import Session as OrmSession
 from sqlmodel import select
 
-from .. import ai_keys, chatextract, config, rag
+from .. import ai_keys, chatextract, config, normalize, rag
 from ..db import engine
 from ..models import IngestJob, LessonNote, Module, Session, TranscriptSegment
 from . import pipeline
@@ -123,6 +123,28 @@ def run_ingest_job(job_id: int):
             rag.index_session(db, sess.id)
             chat_stats = chatextract.extract_chat(job.recording_id, sess.id)
             log(f"chat extracted: {chat_stats}")
+            # Bring & Turn — full digest with constrained LLM resume if a key is configured
+            from sqlmodel import select as _sel
+
+            from ..models import ChatLog
+            chat_rows = db.exec(_sel(ChatLog).where(ChatLog.session_id == sess.id)
+                                .order_by(ChatLog.t_s)).all()
+            chat_lines = [{"t_s": c.t_s, "sender": c.sender,
+                           "sender_role": c.sender_role, "message": c.message} for c in chat_rows]
+            fields = {"id": sess.id, "title": sess.title,
+                      "module_code": "", "module_title": "",
+                      "teacher_name": sess.title, "date": sess.date,
+                      "duration_s": sess.duration_s, "participants": sess.participants,
+                      "homework": sess.homework}
+            mod = db.get(Module, sess.module_id)
+            fields["module_code"] = mod.code if mod else ""
+            fields["module_title"] = mod.name if mod else ""
+            cfg = ai_keys.resolve(db, job.user_id)["assistant"]
+            digest_md = normalize.build_full_digest(fields, chat_lines, notes, [], cfg)
+            sess.summary_md = digest_md
+            db.add(sess)
+            db.commit()
+            log(f"digest written ({len(digest_md)} chars)")
             _set(db, job, status="done", step="done", progress=100, session_id=sess.id)
             log("ingest complete")
         except Exception as e:
