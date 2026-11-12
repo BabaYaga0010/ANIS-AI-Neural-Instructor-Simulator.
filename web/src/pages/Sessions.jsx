@@ -1,10 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle } from 'lucide-react'
+import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle, Download, FileDown } from 'lucide-react'
 import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { api, ApiError } from '../lib/api.js'
 import { fmtDate, fmtDuration, fmtT } from '../lib/format.js'
+
+
+// Download the current séance digest as <seance-title>.md
+function downloadMd(title, md) {
+  if (!md) return
+  const safe = String(title || 'seance').trim()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9-_ ]+/g, '-').replace(/\s+/g, '_')
+    .replace(/_{2,}/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'seance'
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url; a.download = `${safe}.md`
+  document.body.appendChild(a); a.click(); a.remove()
+  URL.revokeObjectURL(url)
+}
 
 const statusKey = (s) => String(s || '').toLowerCase()
 const STATUS = {
@@ -287,6 +303,20 @@ export default function Sessions({ embedded = false, moduleId }) {
             )}
             {bbbError && <div className="mt-2 flex items-center gap-1.5 text-[10px] text-bad"><AlertCircle size={10} />{bbbError}</div>}
           </section>
+
+          {d.summary_md && (
+            <section className="mt-4">
+              <div className="section-label mb-1.5 flex items-center gap-1.5 flex-wrap">
+                <FileDown size={11} className="text-amber" />Fiche de la séance — Markdown
+                <button onClick={() => downloadMd(meta.title || sel?.title, d.summary_md)}
+                  className="ml-auto flex items-center gap-1.5 text-[11px] font-semibold text-[#000] bg-amber rounded-lg px-3 py-1.5 hover:brightness-110 transition-colors"
+                  title="Télécharger le fichier .md">
+                  <Download size={12} />Télécharger .md
+                </button>
+              </div>
+              <pre className="bg-base border border-border rounded-xl p-3 text-[11px] text-text/85 whitespace-pre-wrap font-mono overflow-x-auto max-h-[420px] overflow-y-auto">{d.summary_md}</pre>
+            </section>
+          )}
 
           <section className="mt-4">
             <div className="section-label mb-1.5 flex items-center gap-1.5"><FileText size={11} className="text-amber" />Documents de la séance</div>
