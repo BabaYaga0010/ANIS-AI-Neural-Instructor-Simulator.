@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX } from 'lucide-react'
+import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText } from 'lucide-react'
+import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { api } from '../lib/api.js'
 import { fmtDate, fmtDuration, fmtT } from '../lib/format.js'
@@ -32,6 +33,7 @@ export default function Sessions({ embedded = false, moduleId }) {
   const [detail, setDetail] = useState(null)
   const [timeline, setTimeline] = useState(null)
   const [snippet, setSnippet] = useState(null)
+  const [seanceDocs, setSeanceDocs] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
   const load = useCallback(() => {
@@ -53,10 +55,11 @@ export default function Sessions({ embedded = false, moduleId }) {
   useEffect(() => { if (items && items.length && !items.find(s => s.id === selectedId)) setSelectedId(items[0].id) }, [items, selectedId])
 
   useEffect(() => {
-    if (!selectedId) { setDetail(null); setTimeline(null); return }
-    setDetailLoading(true); setSnippet(null); setDetail(null); setTimeline(null)
+    if (!selectedId) { setDetail(null); setTimeline(null); setSeanceDocs(null); return }
+    setDetailLoading(true); setSnippet(null); setDetail(null); setTimeline(null); setSeanceDocs(null)
     api.session(selectedId).then(setDetail).catch(() => setDetail({ error: true })).finally(() => setDetailLoading(false))
     api.sessionTimeline(selectedId).then(t => setTimeline(Array.isArray(t) ? t : [])).catch(() => setTimeline([]))
+    api.documents({ session_id: selectedId }).then(d => setSeanceDocs(Array.isArray(d) ? d : (d?.items || []))).catch(() => setSeanceDocs([]))
   }, [selectedId])
 
   const list = (
@@ -166,6 +169,28 @@ export default function Sessions({ embedded = false, moduleId }) {
             {snippet && (
               <pre className="mt-2 text-[11px] font-mono leading-5 bg-black border border-border rounded-xl p-3 overflow-x-auto text-[#C9C9C9] whitespace-pre-wrap">{snippet.snippet_text || '(extrait indisponible)'}</pre>
             )}
+          </section>
+
+          <section className="mt-4">
+            <div className="section-label mb-1.5 flex items-center gap-1.5"><FileText size={11} className="text-amber" />Documents de la séance</div>
+            {seanceDocs === null && <div className="text-[11px] text-muted">Chargement…</div>}
+            {seanceDocs?.length === 0 && <div className="text-[11px] text-muted italic">Aucun document lié à cette séance pour l’instant — déposez-en depuis la page Documents.</div>}
+            <div className="grid sm:grid-cols-2 gap-2">
+              {(seanceDocs || []).map(doc => (
+                <button key={doc.id} onClick={() => api.openDocument(doc.id).catch(() => {})} className="flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 text-left hover:border-amber/40 transition-colors">
+                  <FileText size={15} className="text-amber shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-[11px] text-text truncate">{doc.filename}</span>
+                    <span className="block text-[9px] text-muted">{doc.type} · {doc.pages} page{doc.pages > 1 ? 's' : ''}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-4">
+            <div className="section-label mb-1.5 flex items-center gap-1.5"><MessagesSquare size={11} className="text-amber" />Ask about this séance</div>
+            <AskTeacher embedded module={{ id: d.meta?.module_id ?? d.module_id, name: d.meta?.module_code ?? d.module_code ?? '' }} sessionScope={d.meta?.id ?? d.id} />
           </section>
 
           {Array.isArray(d.qa_log) && d.qa_log.length > 0 && (

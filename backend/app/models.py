@@ -90,6 +90,7 @@ class LessonNote(SQLModel, table=True):
 class Document(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     module_id: int = Field(foreign_key="module.id", index=True)
+    session_id: Optional[int] = Field(default=None, foreign_key="session.id", index=True)
     type: str = "support"  # support | tp | td
     filename: str
     path: str

@@ -70,23 +70,32 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
             if any(w.lower() in (n.body or "").lower() for w in words):
                 hits.append({"kind": "seance", "session_id": n.session_id, "t_s": n.t_s, "text": n.body})
 
-    # PDF course documents (module-scoped): support de cours, TP, TD
+    # PDF course documents (séance/module-scoped): support de cours, TP, TD
     if dbmod.fts_available():
         from . import docindex
-        mod_ids = docindex.document_module_ids(db, session_id, module_id)
+        mod_ids, doc_session_id = docindex.doc_scope(db, session_id, module_id)
         try:
             with sqlite3.connect(config.DB_PATH) as con:
                 con.row_factory = sqlite3.Row
+                rows = None
                 if mod_ids is None:
                     rows = con.execute(
                         "SELECT * FROM document_fts WHERE document_fts MATCH ? ORDER BY bm25(document_fts) LIMIT 12",
                         (q,)).fetchall()
                 elif mod_ids:
                     ph = ",".join("?" * len(mod_ids))
-                    rows = con.execute(
-                        f"SELECT * FROM document_fts WHERE document_fts MATCH ? AND module_id IN ({ph}) "
-                        "ORDER BY bm25(document_fts) LIMIT 12",
-                        (q, *mod_ids)).fetchall()
+                    if doc_session_id:
+                        # séance docs + module-level docs of the same module
+                        rows = con.execute(
+                            f"SELECT * FROM document_fts WHERE document_fts MATCH ? "
+                            f"AND (session_id = ? OR (session_id = 0 AND module_id IN ({ph}))) "
+                            "ORDER BY bm25(document_fts) LIMIT 12",
+                            (q, doc_session_id, *mod_ids)).fetchall()
+                    else:
+                        rows = con.execute(
+                            f"SELECT * FROM document_fts WHERE document_fts MATCH ? AND module_id IN ({ph}) "
+                            "ORDER BY bm25(document_fts) LIMIT 12",
+                            (q, *mod_ids)).fetchall()
                 else:
                     rows = []
             for r in rows:

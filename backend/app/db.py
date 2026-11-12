@@ -19,11 +19,21 @@ def init_db():
         with sqlite3.connect(config.DB_PATH) as con:
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS transcript_fts USING fts5(text, session_id UNINDEXED, start_s UNINDEXED)")
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(body, session_id UNINDEXED, t_s UNINDEXED)")
-            con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS document_fts USING fts5(text, document_id UNINDEXED, module_id UNINDEXED, page UNINDEXED)")
+            doc_cols = {r[1] for r in con.execute("PRAGMA table_info(document_fts)")}
+            if doc_cols and "session_id" not in doc_cols:
+                con.execute("DROP TABLE document_fts")
+                doc_cols = set()
+            con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS document_fts USING fts5(text, document_id UNINDEXED, module_id UNINDEXED, page UNINDEXED, session_id UNINDEXED)")
             con.commit()
         FTS_OK = True
     except sqlite3.OperationalError:
         FTS_OK = False
+    # keep document_fts consistent (rebuilds after schema change; cheap at this scale)
+    try:
+        from . import docindex
+        docindex.reindex_all()
+    except Exception:
+        pass
 
 
 def _migrate():
@@ -40,6 +50,9 @@ def _migrate():
         if "study" not in cols:
             con.execute("ALTER TABLE user ADD COLUMN study VARCHAR NOT NULL DEFAULT ''")
         mcols = {r[1] for r in con.execute("PRAGMA table_info(module)").fetchall()}
+        dcols = {r[1] for r in con.execute("PRAGMA table_info(document)").fetchall()}
+        if dcols and "session_id" not in dcols:
+            con.execute("ALTER TABLE document ADD COLUMN session_id INTEGER REFERENCES session(id)")
         if mcols:  # table exists
             if "professor_email" not in mcols:
                 con.execute("ALTER TABLE module ADD COLUMN professor_email VARCHAR")

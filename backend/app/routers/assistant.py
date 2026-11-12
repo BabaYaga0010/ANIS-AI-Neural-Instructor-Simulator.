@@ -55,9 +55,13 @@ def _session_out(db, cs: ChatSession, with_preview: bool = True) -> dict:
     msgs = db.exec(select(ChatMessage).where(ChatMessage.chat_session_id == cs.id)
                    .order_by(ChatMessage.created_at)).all()
     mod = db.get(Module, cs.scope_module_id) if cs.scope_module_id else None
+    sess = db.get(Session, cs.scope_session_id) if cs.scope_session_id else None
+    scope_label = (f"{mod.code} · {mod.name}" if mod else "Général")
+    if sess is not None:
+        scope_label = f"{scope_label} · {sess.title}"
     out = {"id": cs.id, "title": cs.title, "scope_module_id": cs.scope_module_id,
            "scope_session_id": cs.scope_session_id,
-           "scope_label": (f"{mod.code} · {mod.name}" if mod else "Général"),
+           "scope_label": scope_label,
            "message_count": len(msgs),
            "created_at": cs.created_at.isoformat(), "updated_at": cs.updated_at.isoformat()}
     if with_preview and msgs:
@@ -66,10 +70,12 @@ def _session_out(db, cs: ChatSession, with_preview: bool = True) -> dict:
 
 
 @router.get("/sessions")
-def list_sessions(module_id: int | None = None, user: User = Depends(current_user), db=Depends(get_session)):
+def list_sessions(module_id: int | None = None, session_id: int | None = None, user: User = Depends(current_user), db=Depends(get_session)):
     q = select(ChatSession).where(ChatSession.profile_id == user.id)
     if module_id is not None:
         q = q.where(ChatSession.scope_module_id == module_id)
+    if session_id is not None:
+        q = q.where(ChatSession.scope_session_id == session_id)
     q = q.order_by(ChatSession.updated_at.desc())
     return [_session_out(db, cs) for cs in db.exec(q).all()]
 

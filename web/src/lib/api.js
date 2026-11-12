@@ -90,7 +90,7 @@ export const api = {
   // Assistant (RAG)
   ask: ({ question, module_id, session_id, history }) => request('/ask', { method: 'POST', body: { question, module_id, session_id, history } }),
   // Assistant chat sessions (persistent, per-profile)
-  chatSessions: (moduleId) => request(`/assistant/sessions${moduleId ? `?module_id=${moduleId}` : ''}`),
+  chatSessions: (moduleId, sessionId) => { const p = []; if (moduleId) p.push(`module_id=${moduleId}`); if (sessionId) p.push(`session_id=${sessionId}`); return request(`/assistant/sessions${p.length ? `?${p.join('&')}` : ''}`) },
   createChatSession: (body) => request('/assistant/sessions', { method: 'POST', body }),
   chatSession: (id) => request(`/assistant/sessions/${id}`),
   renameChatSession: (id, title) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body: { title } }),
@@ -100,9 +100,10 @@ export const api = {
   search: ({ q, module_id }) => request(`/search${qs({ q, module_id })}`),
   // Documents
   documents: (params) => request(`/documents${qs(params)}`),
-  uploadDocument: ({ module_id, type, file }) => {
+  uploadDocument: ({ module_id, type, session_id, file }) => {
     const fd = new FormData()
     fd.append('module_id', module_id); fd.append('type', type); fd.append('file', file)
+    if (session_id) fd.append('session_id', session_id)
     return request('/documents', { method: 'POST', formData: fd })
   },
   deleteDocument: (id) => request(`/documents/${id}`, { method: 'DELETE' }),

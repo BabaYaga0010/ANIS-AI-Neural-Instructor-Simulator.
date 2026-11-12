@@ -20,14 +20,16 @@ const mapServerMessages = (msgs) => msgs.map(m => ({
   mode: m.mode || '',
 }))
 
-export default function AskTeacher({ embedded = false, module, variant = 'ask' }) {
+export default function AskTeacher({ embedded = false, module, variant = 'ask', sessionScope }) {
   const { user } = useAuth()
   const firstName = (user?.full_name || '').trim().split(/\s+/)[0] || ''
   const [sessions, setSessions] = useState([])
   const [currentId, setCurrentId] = useState(null)
   const [messages, setMessages] = useState([])
   const [modules, setModules] = useState([])       // standalone scope picker (new sessions)
-  const [newScope, setNewScope] = useState('general')
+  const [seances, setSeances] = useState([])       // séances of the chosen module
+  const [newModule, setNewModule] = useState('general')
+  const [newSession, setNewSession] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
   const [input, setInput] = useState('')
@@ -39,10 +41,27 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask' }
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, busy])
 
   const scopeModuleId = embedded ? module?.id : undefined
+  // séances of the chosen module for the cascade
+  useEffect(() => {
+    if (embedded || newModule === 'general') { setSeances([]); return }
+    api.sessions({ module_id: Number(newModule), status: 'ready', limit: 50 })
+      .then(d => setSeances(Array.isArray(d?.items) ? d.items : (Array.isArray(d) ? d : [])))
+      .catch(() => setSeances([]))
+  }, [embedded, newModule])
+  // deep link: /teacher?module=ID&seance=ID preselects the scope for new chats
+  useEffect(() => {
+    if (embedded || variant !== 'teacher') return
+    try {
+      const p = new URLSearchParams(window.location.search)
+      const m = p.get('module'); const sc = p.get('seance')
+      if (m) { setNewModule(String(m)); if (sc) setNewSession(String(sc)) }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const refreshSessions = async () => {
     try {
-      const list = await api.chatSessions(scopeModuleId)
+      const list = await api.chatSessions(scopeModuleId, sessionScope)
       setSessions(list || [])
       return list || []
     } catch { return [] } finally { setLoadingSessions(false) }
@@ -75,8 +94,8 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask' }
   const ensureSession = async () => {
     if (currentId) return currentId
     const body = embedded
-      ? { module_id: module?.id }
-      : (newScope !== 'general' ? { module_id: Number(newScope) } : {})
+      ? (sessionScope ? { module_id: module?.id, session_id: sessionScope } : { module_id: module?.id })
+      : (newModule === 'general' ? {} : (newSession ? { module_id: Number(newModule), session_id: Number(newSession) } : { module_id: Number(newModule) }))
     const cs = await api.createChatSession(body)
     setCurrentId(cs.id)
     return cs.id
@@ -189,12 +208,21 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask' }
     <aside className="card p-3 flex flex-col gap-2 max-h-[640px]">
       <button onClick={newConversation} className="flex items-center justify-center gap-2 text-[12px] font-semibold text-[#000000] bg-amber rounded-xl px-3 py-2.5 hover:brightness-110 transition-colors"><Plus size={14} />Nouvelle conversation</button>
       <label className="block">
-        <span className="section-label mb-1 block">Contexte de la nouvelle discussion</span>
-        <select value={newScope} onChange={e => setNewScope(e.target.value)} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
+        <span className="section-label mb-1 block">Module</span>
+        <select value={newModule} onChange={e => { setNewModule(e.target.value); setNewSession('') }} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
           <option value="general">Général (tous les modules)</option>
           {modules.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name}</option>)}
         </select>
       </label>
+      {newModule !== 'general' && (
+        <label className="block">
+          <span className="section-label mb-1 block">Séance</span>
+          <select value={newSession} onChange={e => setNewSession(e.target.value)} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
+            <option value="">Tout le module</option>
+            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
+          </select>
+        </label>
+      )}
       <div className="flex-1 overflow-y-auto flex flex-col gap-1 min-h-0">
         {loadingSessions && <div className="text-[11px] text-muted text-center py-4 flex items-center justify-center gap-2"><Loader2 size={12} className="animate-spin" />Chargement…</div>}
         {!loadingSessions && sessions.length === 0 && <div className="text-[11px] text-muted text-center py-6">Aucune conversation pour l’instant.</div>}

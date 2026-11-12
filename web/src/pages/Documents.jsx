@@ -20,7 +20,10 @@ export default function Documents({ embedded = false, moduleId }) {
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadModule, setUploadModule] = useState('')
+  const [uploadSession, setUploadSession] = useState('')
   const [uploadType, setUploadType] = useState('support')
+  const [seances, setSeances] = useState([])
+  const [seanceMap, setSeanceMap] = useState({})
   const fileRef = useRef()
 
   const load = useCallback(() => {
@@ -30,6 +33,18 @@ export default function Documents({ embedded = false, moduleId }) {
   }, [moduleId, query, type])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   useEffect(() => { api.modules().then(m => { setModules(m || []); setUploadModule(prev => prev || String(moduleId || m?.[0]?.id || '')) }).catch(() => {}) }, [moduleId])
+  // séances of the upload module + a global séance map for list badges
+  useEffect(() => {
+    if (!uploadModule) { setSeances([]); setUploadSession(''); return }
+    api.sessions({ module_id: Number(uploadModule), status: 'ready', limit: 50 })
+      .then(d => { const items = Array.isArray(d?.items) ? d.items : (Array.isArray(d) ? d : []); setSeances(items); setUploadSession('') })
+      .catch(() => { setSeances([]); setUploadSession('') })
+  }, [uploadModule])
+  useEffect(() => {
+    api.sessions({ limit: 50 })
+      .then(d => { const items = Array.isArray(d?.items) ? d.items : (Array.isArray(d) ? d : []); const map = {}; for (const sc of items) map[sc.id] = sc.title; setSeanceMap(map) })
+      .catch(() => {})
+  }, [])
 
   const filtered = docs || []
   const selected = filtered.find(d => d.id === selectedId) || filtered[0]
@@ -38,10 +53,11 @@ export default function Documents({ embedded = false, moduleId }) {
     const arr = [...files]
     if (!arr.length) return
     if (!uploadModule) { toast('Choisissez un module pour le dépôt'); return }
+    if (seances.length > 0 && !uploadSession) { toast('Choisissez la séance liée au document'); return }
     setUploading(true)
     let ok = 0
     for (const f of arr) {
-      try { await api.uploadDocument({ module_id: uploadModule, type: uploadType, file: f }); ok++ } catch (e) { toast(`« ${f.name} » : ${e.message}`) }
+      try { await api.uploadDocument({ module_id: uploadModule, session_id: uploadSession ? Number(uploadSession) : undefined, type: uploadType, file: f }); ok++ } catch (e) { toast(`« ${f.name} » : ${e.message}`) }
     }
     setUploading(false)
     if (ok) toast(`${ok} document${ok > 1 ? 's' : ''} déposé${ok > 1 ? 's' : ''}`)
@@ -71,6 +87,14 @@ export default function Documents({ embedded = false, moduleId }) {
             <option value="support">Support</option><option value="tp">TP</option><option value="td">TD</option>
           </select>
         </div>
+        {seances.length > 0 ? (
+          <select value={uploadSession} onChange={e => setUploadSession(e.target.value)} aria-label="Séance liée" className="w-full mb-2 bg-base border border-amber/30 rounded-xl px-2 py-2 text-[11px] text-text outline-none">
+            <option value="">Séance…</option>
+            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
+          </select>
+        ) : (
+          <div className="text-[10px] text-warn border border-warn/30 bg-warn/5 rounded-xl px-3 py-2 mb-2">Aucune séance prête pour ce module — le dépôt restera au niveau du module.</div>
+        )}
         <div
           className={`rounded-xl border border-dashed px-4 py-4 text-center transition-colors cursor-pointer ${dragging ? 'border-amber/60 bg-amber/10' : 'border-border hover:border-amber/40'}`}
           role="button" tabIndex={0} aria-label="Déposer un fichier ou cliquer pour parcourir"
@@ -100,6 +124,7 @@ export default function Documents({ embedded = false, moduleId }) {
                   <span className="flex-1 min-w-0">
                     <span className="block text-[12px] text-text truncate">{d.name || d.filename}</span>
                     <span className="block text-[9px] text-muted">{d.pages ? `${d.pages} pages · ` : ''}{fmtSize(d.size_bytes ?? d.size)}{d.created_at && <> · {fmtDate(d.created_at)}</>}</span>
+                    {d.session_id && seanceMap[d.session_id] && <span className="block text-[9px] text-amber/80 truncate">↳ {seanceMap[d.session_id]}</span>}
                   </span>
                 </button>
               ))}
