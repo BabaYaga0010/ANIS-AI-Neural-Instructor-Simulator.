@@ -36,7 +36,7 @@ export default function Login({ go }) {
             <p className="text-[12px] text-muted mt-1.5">Connectez-vous avec le profil de cette installation.</p>
           </div>
           {error && <div className="mt-4 flex items-start gap-2 text-[12px] text-bad border border-bad/30 bg-bad/5 rounded-xl px-3 py-2.5" role="alert"><AlertCircle size={14} className="mt-0.5 shrink-0" /><span>{error}</span></div>}
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 200 }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 0.2 }}>
             <label className="block mt-6 md:mt-5">
               <span className="section-label mb-1.5 block">Nom d’utilisateur</span>
               <div className="flex items-center gap-2 bg-base border border-border rounded-xl px-3 focus-within:border-amber/40">
@@ -45,7 +45,7 @@ export default function Login({ go }) {
               </div>
             </label>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 280 }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 0.28 }}>
             <label className="block mt-4">
               <span className="section-label mb-1.5 block">Mot de passe</span>
               <div className="flex items-center gap-2 bg-base border border-border rounded-xl px-3 focus-within:border-amber/40">
@@ -54,12 +54,12 @@ export default function Login({ go }) {
               </div>
             </label>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 360 }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 0.36 }}>
             <button type="submit" disabled={busy} className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-xl py-3.5 mt-6 hover:brightness-110 transition-colors disabled:opacity-50">
               {busy ? 'Connexion…' : <>Se connecter <ArrowRight size={15} /></>}
             </button>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 440 }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1], delay: 0.44 }}>
             <p className="text-[11px] text-muted text-center mt-4">Pas encore de profil ? <button type="button" onClick={() => go('/inscription')} className="text-amber hover:underline">Créer votre profil</button></p>
           </motion.div>
         </form>
