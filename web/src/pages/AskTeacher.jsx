@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Send, GraduationCap, Sparkles, FileText, Video, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react'
+import { Send, GraduationCap, Sparkles, FileText, Video, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
@@ -37,6 +37,8 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const [loadingSessions, setLoadingSessions] = useState(true)
   const [source, setSource] = useState(null)
   const [budget, setBudget] = useState(null)
+  const [sessionsOpen, setSessionsOpen] = useState(false)
+  const fullScreen = !embedded && variant === 'teacher'
   const scrollRef = useRef()
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, busy])
 
@@ -71,6 +73,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     try {
       const d = await api.chatSession(id)
       setCurrentId(id)
+      setSessionsOpen(false)
       setMessages(mapServerMessages(d?.messages || []))
     } catch (err) {
       console.error('open session failed', err)
@@ -140,11 +143,11 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const current = sessions.find(s => s.id === currentId) || null
 
   const chat = (
-    <div className="card h-[560px] lg:h-[640px] flex flex-col overflow-hidden">
+    <div className={`card flex flex-col overflow-hidden ${fullScreen ? 'h-full' : 'h-[560px] lg:h-[640px]'}`}>
       <div className="flex items-center gap-3 px-4 h-14 border-b border-border bg-base/50">
         <div className="w-9 h-9 rounded-full bg-amber/15 border border-amber/30 flex items-center justify-center"><GraduationCap size={18} className="text-amber" /></div>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-text">Ask the Teacher <span className="text-amber">· IA</span></div>
+          <div className="text-xs font-semibold text-text">{fullScreen ? <>Tea<span className="text-amber">cher</span> <span className="text-amber">· IA</span></> : <>Ask the Teacher <span className="text-amber">· IA</span></>}</div>
           <div className="text-[10px] text-ok flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-ok pulse-dot" />RAG — réponses sourcées{budget != null && <span className="text-muted"> · budget restant : {Math.round(budget).toLocaleString()} tokens</span>}</div>
         </div>
         {embedded && (
@@ -153,7 +156,13 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
             {sessions.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>
         )}
-        {current && !embedded && <div className="ml-auto text-[10px] text-muted border border-border rounded-full px-2 py-1 whitespace-nowrap">{current.scope_label}</div>}
+        {fullScreen && (
+          <>
+            {current && <div className="ml-auto hidden sm:block text-[10px] text-muted border border-border rounded-full px-2 py-1 whitespace-nowrap max-w-[240px] truncate" title={current.scope_label}>{current.scope_label}</div>}
+            <button onClick={() => setSessionsOpen(true)} aria-label="Conversations" title="Conversations" className="ml-auto sm:ml-0 p-2 text-muted hover:text-text border border-border rounded-xl transition-colors"><PanelLeft size={16} /></button>
+          </>
+        )}
+        {current && !embedded && !fullScreen && <div className="ml-auto text-[10px] text-muted border border-border rounded-full px-2 py-1 whitespace-nowrap">{current.scope_label}</div>}
       </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
         {messages.length === 0 && (
@@ -191,6 +200,23 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
         )}
       </div>
       <div className="border-t border-border p-3">
+        {fullScreen && messages.length === 0 && (
+          <div className="flex flex-col sm:flex-row gap-2 mb-2">
+            <select value={newModule} onChange={e => { setNewModule(e.target.value); setNewSession('') }} aria-label="Module" className="flex-1 min-w-0 bg-base border border-border rounded-xl px-3 py-2 text-[12px] text-text outline-none focus:border-amber/40">
+              <option value="general">Module : Général (tous)</option>
+              {modules.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name}</option>)}
+            </select>
+            {newModule !== 'general' && (
+              <select value={newSession} onChange={e => setNewSession(e.target.value)} aria-label="Séance" className="flex-1 min-w-0 bg-base border border-amber/30 rounded-xl px-3 py-2 text-[12px] text-text outline-none focus:border-amber/40">
+                <option value="">Séance : tout le module</option>
+                {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
+              </select>
+            )}
+          </div>
+        )}
+        {fullScreen && messages.length > 0 && current && (
+          <div className="flex items-center gap-1.5 text-[9px] text-muted mb-1.5"><Lock size={9} />Contexte verrouillé : <span className="text-amber/80">{current.scope_label}</span></div>
+        )}
         {messages.length === 0 && (
           <div className="flex gap-1.5 flex-wrap mb-2">
             {QUICK.map(q => <button key={q} onClick={() => ask(q)} className="text-[10px] text-amber border border-amber/25 rounded-full px-2 py-1 hover:bg-amber/10 transition-colors"><Sparkles size={9} className="inline mr-1" />{q}</button>)}
@@ -204,9 +230,8 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     </div>
   )
 
-  const sidebar = (
-    <aside className="card p-3 flex flex-col gap-2 max-h-[640px]">
-      <button onClick={newConversation} className="flex items-center justify-center gap-2 text-[12px] font-semibold text-[#000000] bg-amber rounded-xl px-3 py-2.5 hover:brightness-110 transition-colors"><Plus size={14} />Nouvelle conversation</button>
+  const scopeSelects = (
+    <>
       <label className="block">
         <span className="section-label mb-1 block">Module</span>
         <select value={newModule} onChange={e => { setNewModule(e.target.value); setNewSession('') }} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
@@ -223,7 +248,12 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
           </select>
         </label>
       )}
-      <div className="flex-1 overflow-y-auto flex flex-col gap-1 min-h-0">
+    </>
+  )
+  const sessionsList = (
+    <div className="flex flex-col gap-2">
+      <button onClick={newConversation} className="flex items-center justify-center gap-2 text-[12px] font-semibold text-[#000000] bg-amber rounded-xl px-3 py-2.5 hover:brightness-110 transition-colors"><Plus size={14} />Nouvelle conversation</button>
+      <div className="overflow-y-auto flex flex-col gap-1 min-h-0 flex-1">
         {loadingSessions && <div className="text-[11px] text-muted text-center py-4 flex items-center justify-center gap-2"><Loader2 size={12} className="animate-spin" />Chargement…</div>}
         {!loadingSessions && sessions.length === 0 && <div className="text-[11px] text-muted text-center py-6">Aucune conversation pour l’instant.</div>}
         {sessions.map(s => (
@@ -250,12 +280,39 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
           </div>
         ))}
       </div>
+    </div>
+  )
+  const sidebar = (
+    <aside className="card p-3 flex flex-col gap-2 max-h-[640px]">
+      {scopeSelects}
+      {sessionsList}
     </aside>
+  )
+
+  const drawer = fullScreen && sessionsOpen && (
+    <div className="absolute inset-0 z-20">
+      <div className="absolute inset-0 bg-black/60" onClick={() => setSessionsOpen(false)} />
+      <div className="absolute left-0 top-0 h-full w-80 max-w-[85vw] bg-panel border-r border-border p-3 flex flex-col gap-2 shadow-2xl" style={{ animation: 'slideInLeft .25s ease' }}>
+        <div className="flex items-center justify-between">
+          <span className="section-label">Conversations</span>
+          <button onClick={() => setSessionsOpen(false)} aria-label="Fermer" className="text-muted hover:text-text p-1.5"><X size={16} /></button>
+        </div>
+        {sessionsList}
+        <style>{`@keyframes slideInLeft { from { transform: translateX(-40px); opacity: .4 } to { transform: none; opacity: 1 } }`}</style>
+      </div>
+    </div>
   )
 
   return (
     <>
-      {embedded ? chat : (
+      {fullScreen ? (
+        <div className="h-[calc(100vh-4.5rem)] min-h-[520px] max-w-5xl mx-auto p-3 md:p-5 flex flex-col">
+          <div className="relative flex-1 min-h-0">
+            {chat}
+            {drawer}
+          </div>
+        </div>
+      ) : embedded ? chat : (
         <div className="p-4 md:p-6 max-w-6xl mx-auto">
           <h1 className="font-display font-bold text-3xl md:text-4xl text-text">{variant === 'teacher' ? <>Tea<span className="text-amber">cher</span></> : <>Ask the <span className="text-amber">Teacher</span></>}</h1>
           <p className="text-sm text-muted mt-1 mb-5">{variant === 'teacher' ? 'Ton chat IA sourcé : choisis le module (ou Général), écris — une session est créée automatiquement.' : 'Des conversations persistantes, sourcées depuis la séance et les documents. Chaque session garde son contexte.'}</p>
