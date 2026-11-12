@@ -19,6 +19,7 @@ def init_db():
         with sqlite3.connect(config.DB_PATH) as con:
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS transcript_fts USING fts5(text, session_id UNINDEXED, start_s UNINDEXED)")
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(body, session_id UNINDEXED, t_s UNINDEXED)")
+            con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS document_fts USING fts5(text, document_id UNINDEXED, module_id UNINDEXED, page UNINDEXED)")
             con.commit()
         FTS_OK = True
     except sqlite3.OperationalError:

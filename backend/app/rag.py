@@ -70,6 +70,32 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
             if any(w.lower() in (n.body or "").lower() for w in words):
                 hits.append({"kind": "seance", "session_id": n.session_id, "t_s": n.t_s, "text": n.body})
 
+    # PDF course documents (module-scoped): support de cours, TP, TD
+    if dbmod.fts_available():
+        from . import docindex
+        mod_ids = docindex.document_module_ids(db, session_id, module_id)
+        try:
+            with sqlite3.connect(config.DB_PATH) as con:
+                con.row_factory = sqlite3.Row
+                if mod_ids is None:
+                    rows = con.execute(
+                        "SELECT * FROM document_fts WHERE document_fts MATCH ? ORDER BY bm25(document_fts) LIMIT 12",
+                        (q,)).fetchall()
+                elif mod_ids:
+                    ph = ",".join("?" * len(mod_ids))
+                    rows = con.execute(
+                        f"SELECT * FROM document_fts WHERE document_fts MATCH ? AND module_id IN ({ph}) "
+                        "ORDER BY bm25(document_fts) LIMIT 12",
+                        (q, *mod_ids)).fetchall()
+                else:
+                    rows = []
+            for r in rows:
+                hits.append({"kind": "document", "document_id": r["document_id"],
+                             "module_id": r["module_id"], "page": int(r["page"] or 1),
+                             "t_s": 0.0, "text": r["text"]})
+        except sqlite3.OperationalError:
+            pass
+
     # No lexical hit at all: fall back to lesson notes of the scoped sessions
     # (or the two most recent sessions), so broad questions still get grounded context.
     if not hits:
@@ -81,9 +107,37 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                 hits.append({"kind": "seance", "session_id": sid, "t_s": float(n.t_s or 0), "text": n.body})
 
     # attach session/module labels, dedupe, top-k
+    from .models import Document
     out, seen = [], set()
     sess_cache: dict[int, Session] = {}
+    doc_cache: dict[int, Document] = {}
     for h in hits:
+        if h["kind"] == "document":
+            d = doc_cache.get(h["document_id"])
+            if d is None:
+                d = db.get(Document, h["document_id"])
+                if d is None:
+                    continue
+                doc_cache[d.id] = d
+            mod = db.get(Module, d.module_id)
+            key = ("doc", d.id, h.get("page"), h["text"][:80])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({
+                "kind": "document",
+                "label": f"Doc p.{h.get('page', 1)}",
+                "ref_id": d.id,
+                "detail": f"{mod.code if mod else ''} · {d.filename}",
+                "text": h["text"],
+                "t_s": 0.0,
+                "session_id": None,
+                "document_id": d.id,
+                "page": h.get("page", 1),
+            })
+            if len(out) >= k:
+                break
+            continue
         key = (h["session_id"], round(h["t_s"]), h["text"][:80])
         if key in seen:
             continue
@@ -128,21 +182,33 @@ def close_sessions(db, question: str, module_id: int | None, session_id: int | N
 def fmt_context(hits):
     blocks = []
     for i, h in enumerate(hits, 1):
-        mm, ss = divmod(int(h["t_s"]), 60)
-        blocks.append(f"[CONTEXT {i}] (Séance t={mm}:{ss:02d} · {h['detail']})\n{h['text']}")
+        if h["kind"] == "document":
+            blocks.append(f"[CONTEXT {i}] (Doc · {h['detail']} · page {h.get('page', 1)})\n{h['text']}")
+        else:
+            mm, ss = divmod(int(h["t_s"]), 60)
+            blocks.append(f"[CONTEXT {i}] (Séance t={mm}:{ss:02d} · {h['detail']})\n{h['text']}")
     return "\n\n".join(blocks)
 
 
 def source_chips(hits):
     chips, seen = [], set()
     for h in hits:
+        if h["kind"] == "document":
+            key = ("doc", h["ref_id"], h.get("page"))
+            if key in seen:
+                continue
+            seen.add(key)
+            chips.append({"kind": "document", "label": h["label"],
+                          "ref_id": h["ref_id"], "detail": h["detail"], "page": h.get("page")})
+            continue
         key = (h["ref_id"], int(h["t_s"]))
         if key in seen:
             continue
         seen.add(key)
         mm, ss = divmod(int(h["t_s"]), 60)
         chips.append({"kind": h["kind"], "label": f"Séance t={mm}:{ss:02d}",
-                      "ref_id": h["ref_id"], "detail": h["detail"]})
+                      "ref_id": h["ref_id"], "detail": h["detail"], "t_s": h["t_s"],
+                      "session_id": h.get("session_id")})
     return chips
 
 
@@ -189,10 +255,14 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
 
     # Deterministic extractive mock (no key / API failure): quote the best matching passage.
     best = hits[0]
-    mm, ss = divmod(int(best["t_s"]), 60)
     snippet = " ".join(best["text"].split())[:600]
+    if best["kind"] == "document":
+        where = f"le document [{best['label']} — {best['detail']}]"
+    else:
+        mm, ss = divmod(int(best["t_s"]), 60)
+        where = f"[Séance t={mm}:{ss:02d}]"
     answer_md = (f"**demo-answer** — réponse extractive (aucune clé assistant configurée).\n\n"
-                 f"D'après le cours [Séance t={mm}:{ss:02d}] : {snippet}\n\n"
+                 f"D'après {where} : {snippet}\n\n"
                  f"Sources : " + ", ".join(c["label"] for c in source_chips(hits)[:3]))
     return answer_md, source_chips(hits), 0, "demo-answer"
 

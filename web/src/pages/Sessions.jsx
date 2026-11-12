@@ -42,6 +42,14 @@ export default function Sessions({ embedded = false, moduleId }) {
   }, [moduleId, filter, query])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
+  // deep link: /sessions?session=ID (from Teacher source chips)
+  useEffect(() => {
+    try {
+      const sid = Number(new URLSearchParams(window.location.search).get('session'))
+      if (sid) setSelectedId(sid)
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => { if (items && items.length && !items.find(s => s.id === selectedId)) setSelectedId(items[0].id) }, [items, selectedId])
 
   useEffect(() => {

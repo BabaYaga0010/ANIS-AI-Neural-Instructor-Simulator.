@@ -117,5 +117,12 @@ export const api = {
     a.href = url; a.download = filename || 'document'; a.click()
     URL.revokeObjectURL(url)
   },
+  openDocument: async (id) => {
+    const t = getToken()
+    const res = await fetch(`/api/documents/${id}/file`, { headers: t ? { Authorization: `Bearer ${t}` } : {} })
+    if (!res.ok) throw new ApiError(res.status, 'open', 'Document inaccessible.')
+    const url = URL.createObjectURL(await res.blob())
+    window.open(url, '_blank', 'noopener')
+  },
   health: () => request('/health'),
 }

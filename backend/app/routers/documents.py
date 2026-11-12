@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlmodel import select
 
-from .. import config
+from .. import config, docindex
 from ..db import get_session
 from ..deps import current_user
 from ..models import Document, User
@@ -53,6 +53,9 @@ def upload_document(module_id: int = Form(...), type: str = Form("support"),
     db.add(d)
     db.commit()
     db.refresh(d)
+    # extract text -> FTS so the Teacher can answer from this document
+    docindex.index_document(d.id)
+    db.refresh(d)
     return doc_out(d)
 
 
@@ -69,6 +72,7 @@ def delete_document(doc_id: int, user: User = Depends(current_user), db=Depends(
     d = db.get(Document, doc_id)
     if d is None:
         raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Document not found"}})
+    docindex.remove_document(d.id)
     try:
         p = Path(d.path)
         if p.exists():

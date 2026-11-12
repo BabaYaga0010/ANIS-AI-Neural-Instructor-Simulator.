@@ -1,10 +1,19 @@
 import React from 'react'
-import { X, FileText, Video } from 'lucide-react'
+import { X, FileText, Video, ExternalLink } from 'lucide-react'
+import { api } from '../lib/api.js'
+
+const navigate = (path) => {
+  window.history.pushState({}, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
 
 export default function SourcePanel({ source, onClose }) {
   if (!source) return null
   const isVideo = source.kind === 'seance'
   const label = source.label || 'Source'
+  const action = isVideo
+    ? { text: 'Ouvrir la séance →', run: () => navigate(`/sessions?session=${source.session_id || source.ref_id}`) }
+    : { text: 'Ouvrir le document →', run: () => api.openDocument(source.ref_id).catch(() => {}) }
   return (
     <div className="fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label="Source">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
@@ -29,7 +38,8 @@ export default function SourcePanel({ source, onClose }) {
               {source.detail}
             </div>
           )}
-          <button onClick={onClose} className="mt-4 w-full text-sm text-amber border border-amber/30 rounded-xl py-2 hover:bg-amber/10 transition-colors">Fermer</button>
+          <button onClick={action.run} className="mt-4 w-full flex items-center justify-center gap-2 text-sm font-semibold text-[#050505] bg-amber rounded-xl py-2.5 hover:brightness-110 transition-colors"><ExternalLink size={14} />{action.text}</button>
+          <button onClick={onClose} className="mt-2 w-full text-sm text-muted border border-border rounded-xl py-2 hover:text-text transition-colors">Fermer</button>
         </div>
       </div>
       <style>{`@keyframes slideIn { from { transform: translateX(40px); opacity: .4 } to { transform: none; opacity: 1 } }`}</style>
