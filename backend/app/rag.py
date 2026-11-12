@@ -11,9 +11,19 @@ from .models import LessonNote, Module, Session, TranscriptSegment
 PROMPT = (Path(__file__).parent / "prompts" / "ask_teacher.md").read_text()
 
 
+_STOPWORDS = {
+    "les", "des", "une", "dans", "pour", "avec", "sur", "est", "sont", "que", "qui", "quoi",
+    "comment", "explique", "expliquer", "cours", "séance", "seance", "plus", "moins",
+    "très", "tres", "moi", "nous", "vous", "ils", "elles", "être", "etre", "cet", "cette",
+    "aux", "par", "pas", "puis", "aussi", "fait", "faire", "dit", "va", "peux",
+}
+
+
 def _fts_query(question: str) -> str:
-    words = [w for w in "".join(c if c.isalnum() else " " for c in question).split() if len(w) > 2]
-    return " OR ".join(words[:12]) or question
+    words = [w for w in ("".join(c if c.isalnum() else " " for c in question)).lower().split()
+             if len(w) > 2 and w not in _STOPWORDS]
+    # prefix matching keeps recall on French morphology; bm25 ranking happens in SQL
+    return " OR ".join(f"{w}*" for w in words[:12]) or question
 
 
 def retrieve(db, question: str, module_id: int | None, session_id: int | None, k: int = 6):
@@ -26,14 +36,18 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
         session_ids = [s.id for s in db.exec(select(Session).where(Session.module_id == module_id)).all()]
 
     q = _fts_query(question)
+    rows_found = 0
     if dbmod.fts_available():
         with sqlite3.connect(config.DB_PATH) as con:
             con.row_factory = sqlite3.Row
             for table, kind in (("transcript_fts", "seance"), ("notes_fts", "seance")):
                 try:
-                    rows = con.execute(f"SELECT * FROM {table} WHERE {table} MATCH ? LIMIT 20", (q,)).fetchall()
+                    rows = con.execute(
+                        f"SELECT * FROM {table} WHERE {table} MATCH ? ORDER BY bm25({table}) LIMIT 20",
+                        (q,)).fetchall()
                 except sqlite3.OperationalError:
                     rows = []
+                rows_found += len(rows)
                 for r in rows:
                     sid = r["session_id"]
                     if session_ids is not None and sid not in session_ids:
@@ -43,7 +57,7 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                     hits.append({"kind": kind, "session_id": sid, "t_s": float(t_s or 0), "text": text})
     else:
         # LIKE fallback
-        words = [w for w in q.split(" OR ") if w]
+        words = [w.rstrip("*") for w in q.split(" OR ") if w]
         seg_q = select(TranscriptSegment)
         note_q = select(LessonNote)
         if session_ids is not None:
@@ -55,6 +69,16 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
         for n in db.exec(note_q).all():
             if any(w.lower() in (n.body or "").lower() for w in words):
                 hits.append({"kind": "seance", "session_id": n.session_id, "t_s": n.t_s, "text": n.body})
+
+    # No lexical hit at all: fall back to lesson notes of the scoped sessions
+    # (or the two most recent sessions), so broad questions still get grounded context.
+    if not hits:
+        sids = session_ids if session_ids is not None else [
+            s.id for s in db.exec(select(Session).order_by(Session.date.desc())).all()[:2]]
+        for sid in (sids or []):
+            for n in db.exec(select(LessonNote).where(LessonNote.session_id == sid)
+                             .order_by(LessonNote.t_s).limit(4)).all():
+                hits.append({"kind": "seance", "session_id": sid, "t_s": float(n.t_s or 0), "text": n.body})
 
     # attach session/module labels, dedupe, top-k
     out, seen = [], set()
