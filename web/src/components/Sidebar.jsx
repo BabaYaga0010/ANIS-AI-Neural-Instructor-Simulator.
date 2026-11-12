@@ -1,5 +1,5 @@
 import React from 'react'
-import { GraduationCap, Search, LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, Plus, LogOut } from 'lucide-react'
+import { GraduationCap, MessagesSquare, Search, LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, Plus, LogOut } from 'lucide-react'
 import PillGroup from './PillGroup.jsx'
 import { useAuth, initialsOf } from '../lib/auth.jsx'
 
@@ -10,6 +10,7 @@ export const NAV = [
     { key: 'sessions', label: 'Sessions', icon: <CalendarDays size={16} /> },
     { key: 'documents', label: 'Documents', icon: <FileText size={16} /> },
     { key: 'revision', label: 'Revision', icon: <Sparkles size={16} /> },
+    { key: 'teacher', label: 'Teacher', icon: <MessagesSquare size={16} /> },
   ]},
   { group: 'SUPPORT', items: [
     { key: 'inbox', label: 'Inbox', icon: <Inbox size={16} />, badge: 'Bientôt' },

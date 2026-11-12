@@ -20,7 +20,7 @@ const mapServerMessages = (msgs) => msgs.map(m => ({
   mode: m.mode || '',
 }))
 
-export default function AskTeacher({ embedded = false, module }) {
+export default function AskTeacher({ embedded = false, module, variant = 'ask' }) {
   const { user } = useAuth()
   const firstName = (user?.full_name || '').trim().split(/\s+/)[0] || ''
   const [sessions, setSessions] = useState([])
@@ -229,8 +229,8 @@ export default function AskTeacher({ embedded = false, module }) {
     <>
       {embedded ? chat : (
         <div className="p-4 md:p-6 max-w-6xl mx-auto">
-          <h1 className="font-display font-bold text-3xl md:text-4xl text-text">Ask the <span className="text-amber">Teacher</span></h1>
-          <p className="text-sm text-muted mt-1 mb-5">Des conversations persistantes, sourcées depuis la séance et les documents. Chaque session garde son contexte.</p>
+          <h1 className="font-display font-bold text-3xl md:text-4xl text-text">{variant === 'teacher' ? <>Tea<span className="text-amber">cher</span></> : <>Ask the <span className="text-amber">Teacher</span></>}</h1>
+          <p className="text-sm text-muted mt-1 mb-5">{variant === 'teacher' ? 'Ton chat IA sourcé : choisis le module (ou Général), écris — une session est créée automatiquement.' : 'Des conversations persistantes, sourcées depuis la séance et les documents. Chaque session garde son contexte.'}</p>
           <div className="grid lg:grid-cols-[300px_1fr] gap-4 items-start">{sidebar}{chat}</div>
         </div>
       )}

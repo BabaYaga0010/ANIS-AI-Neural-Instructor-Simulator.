@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, MessagesSquare, Radio } from 'lucide-react'
+import { LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, MessagesSquare, Radio, GraduationCap } from 'lucide-react'
 import { ToastProvider, useToast } from './components/Toast.jsx'
 import { AuthProvider, useAuth } from './lib/auth.jsx'
 import Sidebar from './components/Sidebar.jsx'
@@ -37,6 +37,7 @@ const CRUMBS = {
   '/inbox': ['Support', 'Inbox'],
   '/help': ['Support', 'Aide'],
   '/ask': ['Module', 'Ask the Teacher'],
+  '/teacher': ['Teacher'],
 }
 
 const navigateTo = (path) => {
@@ -109,6 +110,7 @@ function Shell({ path, go }) {
     { id: 'documents', label: 'Aller à Documents', icon: <FileText size={15} />, hint: 'Page', run: () => go('/documents'), toast: 'Documents' },
     { id: 'revision', label: 'Aller à Revision', icon: <Sparkles size={15} />, hint: 'Page', run: () => go('/revision'), toast: 'Revision' },
     { id: 'ask', label: 'Demander au Teacher (IA)', icon: <MessagesSquare size={15} />, hint: 'Page', run: () => go('/ask'), toast: 'Ask the Teacher' },
+    { id: 'teacher', label: 'Ouvrir Teacher (chat IA)', icon: <GraduationCap size={15} />, hint: 'Page', run: () => go('/teacher'), toast: 'Teacher' },
     { id: 'pipeline', label: 'Voir le pipeline', icon: <Radio size={15} />, hint: 'Page', run: () => go('/pipeline'), toast: 'Pipeline' },
     { id: 'settings', label: 'Ouvrir Settings', icon: <Settings size={15} />, hint: 'Page', run: () => go('/settings'), toast: 'Settings' },
     { id: 'help', label: 'Ouvrir Aide', icon: <HelpCircle size={15} />, hint: 'Page', run: () => go('/help'), toast: 'Aide' },
@@ -129,6 +131,7 @@ function Shell({ path, go }) {
       case '/sessions': page = <Sessions />; break
       case '/documents': page = <Documents />; break
       case '/ask': page = <AskTeacher />; break
+      case '/teacher': page = <AskTeacher variant="teacher" />; break
       case '/revision': page = <Revision />; break
       case '/pipeline': page = <Pipeline />; break
       case '/settings': page = <SettingsPage />; break
