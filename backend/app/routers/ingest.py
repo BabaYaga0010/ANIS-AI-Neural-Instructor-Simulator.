@@ -8,13 +8,14 @@ from ..db import get_session
 from ..deps import current_user, rate_limit
 from ..ingest import extract_recording_id
 from ..ingest.jobs import start_job
-from ..models import IngestJob, User
+from ..models import IngestJob, Session, User
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 
 
 class IngestIn(BaseModel):
     bbb_url: str
+    force: bool = False  # explicit re-ingest of an already-imported séance
 
 
 def job_out(j: IngestJob):
@@ -31,6 +32,16 @@ def create_ingest(body: IngestIn, user: User = Depends(rate_limit), db=Depends(g
                                                    "message": "URL de playback BBB invalide (recording id attendu)"}})
     if user.role != "admin":
         raise HTTPException(403, detail={"error": {"code": "forbidden", "message": "Ingestion réservée aux admins"}})
+    running = db.exec(select(IngestJob).where(IngestJob.recording_id == rid,
+                                              IngestJob.status.in_(["queued", "running"]))).first()
+    if running is not None:
+        return {"job_id": running.id, "already_running": True}
+    if not body.force:
+        existing = db.exec(select(Session).where(Session.recording_id == rid)).first()
+        if existing is not None:
+            raise HTTPException(409, detail={"error": {"code": "already_ingested",
+                                                       "message": "Cette séance est déjà ingérée",
+                                                       "session_id": existing.id}})
     job = IngestJob(user_id=user.id, bbb_url=body.bbb_url, recording_id=rid, status="queued")
     db.add(job)
     db.commit()

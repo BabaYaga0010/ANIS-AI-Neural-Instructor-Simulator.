@@ -21,7 +21,28 @@ DB_PATH = os.environ.get("VT_DB_PATH", str(DATA_DIR / "app.db"))
 DEV_INBOX = BASE_DIR / "dev-inbox.log"
 FRONTEND_ORIGIN = "http://127.0.0.1:5173"
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret-change-me")
+
+def _secret_key() -> str:
+    """Random key persisted in the data dir: survives restarts, never hard-coded."""
+    env = os.environ.get("SECRET_KEY")
+    if env:
+        return env
+    key_file = DATA_DIR / ".secret_key"
+    try:
+        k = key_file.read_text().strip()
+        if len(k) >= 32:
+            return k
+    except OSError:
+        pass
+    import secrets
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    k = secrets.token_urlsafe(48)
+    key_file.write_text(k)
+    os.chmod(key_file, 0o600)
+    return k
+
+
+SECRET_KEY = _secret_key()
 ALGORITHM = "HS256"
 TOKEN_TTL_DAYS = 30
 

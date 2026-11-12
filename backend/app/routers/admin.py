@@ -9,8 +9,14 @@ router = APIRouter(prefix="/api", tags=["admin"])
 
 
 @router.get("/health")
-def health():
-    return {"status": "ok", "version": "1.0.0"}
+def health(db=Depends(get_session)):
+    from sqlmodel import text
+    try:
+        db.exec(text("SELECT 1"))
+        return {"status": "ok", "version": "1.0.0", "db": "ok"}
+    except Exception:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=503, content={"status": "degraded", "version": "1.0.0", "db": "error"})
 
 
 @router.get("/stats")

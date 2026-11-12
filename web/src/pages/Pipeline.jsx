@@ -12,6 +12,7 @@ export default function Pipeline() {
   const [url, setUrl] = useState('')
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState(null)
+  const [dupUrl, setDupUrl] = useState(null)
   const [jobs, setJobs] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [job, setJob] = useState(null)
@@ -43,23 +44,33 @@ export default function Pipeline() {
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) }, [job?.log_tail?.length])
 
-  const start = async (e) => {
-    e.preventDefault()
-    const v = url.trim()
-    if (!v) return
-    setStarting(true); setError(null)
+  const runIngest = async (v, force = false) => {
+    setStarting(true); setError(null); setDupUrl(null)
     try {
-      const res = await api.ingest(v)
+      const res = await api.ingest(v, force)
       const id = res?.job_id || res?.id
-      toast('Ingestion lancée')
+      toast(res?.already_running ? 'Ingestion déjà en cours' : 'Ingestion lancée')
       setUrl('')
       loadJobs()
       if (id) setSelectedId(id)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Lancement impossible.')
+      const m = err instanceof ApiError ? err.message : 'Lancement impossible.'
+      if (err instanceof ApiError && err.code === 'already_ingested') {
+        setError('Cette séance est déjà ingérée — l’IA la connaît déjà.')
+        setDupUrl(v)
+      } else {
+        setError(m)
+      }
     } finally {
       setStarting(false)
     }
+  }
+
+  const start = async (e) => {
+    e.preventDefault()
+    const v = url.trim()
+    if (!v) return
+    runIngest(v, false)
   }
 
   const st = stateOf(statusOf(job))
@@ -82,7 +93,14 @@ export default function Pipeline() {
         </div>
         <button type="submit" disabled={starting || !url.trim()} className="flex items-center justify-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-xl px-5 py-3 hover:brightness-110 transition-colors disabled:opacity-50">{starting ? 'Lancement…' : <><Radio size={15} /> Lancer l’ingestion</>}</button>
       </form>
-      {error && <div className="mt-2 flex items-center gap-2 text-[12px] text-bad border border-bad/30 bg-bad/5 rounded-xl px-3 py-2.5"><AlertCircle size={14} />{error}</div>}
+      {error && (
+        <div className="mt-2 flex items-center gap-2 flex-wrap text-[12px] text-bad border border-bad/30 bg-bad/5 rounded-xl px-3 py-2.5">
+          <AlertCircle size={14} />{error}
+          {dupUrl && (
+            <button type="button" onClick={() => runIngest(dupUrl, true)} className="ml-auto text-[11px] font-semibold text-amber border border-amber/30 rounded-lg px-2.5 py-1.5 hover:bg-amber/10">Re-ingérer quand même</button>
+          )}
+        </div>
+      )}
 
       {jobs !== null && jobs.length > 1 && (
         <div className="flex gap-1.5 mt-3 flex-wrap" role="group" aria-label="Jobs d’ingestion">
