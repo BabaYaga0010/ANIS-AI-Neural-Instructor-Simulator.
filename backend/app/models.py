@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy import Text
 from sqlmodel import Field, SQLModel
 from sqlmodel.sql.sqltypes import UTCDateTime
 
@@ -39,6 +40,10 @@ class Module(SQLModel, table=True):
     code: str = Field(unique=True, index=True)
     name: str
     professor: str = ""
+    professor_email: Optional[str] = Field(default=None)
+    support_note: Optional[str] = Field(default=None, sa_type=Text)
+    semester: Optional[str] = Field(default=None)
+    description: Optional[str] = Field(default=None)
     color: str = "#3b82f6"
 
 

@@ -75,6 +75,9 @@ export const api = {
   testAiKey: (which) => request('/settings/ai/test', { method: 'POST', body: { which } }),
   // Modules
   modules: () => request('/modules'),
+  createModule: (body) => request('/modules', { method: 'POST', body }),
+  updateModule: (id, body) => request(`/modules/${id}`, { method: 'PATCH', body }),
+  deleteModule: (id) => request(`/modules/${id}`, { method: 'DELETE' }),
   // Sessions (BBB)
   sessions: (params) => request(`/sessions${qs(params)}`),
   session: (id) => request(`/sessions/${id}`),
@@ -94,6 +97,7 @@ export const api = {
     fd.append('module_id', module_id); fd.append('type', type); fd.append('file', file)
     return request('/documents', { method: 'POST', formData: fd })
   },
+  deleteDocument: (id) => request(`/documents/${id}`, { method: 'DELETE' }),
   documentFileUrl: (id) => `/api/documents/${id}/file`,
   downloadDocument: async (id, filename) => {
     const t = getToken()

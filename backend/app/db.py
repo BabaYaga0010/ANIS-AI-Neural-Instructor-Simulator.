@@ -38,6 +38,16 @@ def _migrate():
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_user_username ON user(username)")
         if "study" not in cols:
             con.execute("ALTER TABLE user ADD COLUMN study VARCHAR NOT NULL DEFAULT ''")
+        mcols = {r[1] for r in con.execute("PRAGMA table_info(module)").fetchall()}
+        if mcols:  # table exists
+            if "professor_email" not in mcols:
+                con.execute("ALTER TABLE module ADD COLUMN professor_email VARCHAR")
+            if "support_note" not in mcols:
+                con.execute("ALTER TABLE module ADD COLUMN support_note TEXT")
+            if "semester" not in mcols:
+                con.execute("ALTER TABLE module ADD COLUMN semester VARCHAR")
+            if "description" not in mcols:
+                con.execute("ALTER TABLE module ADD COLUMN description VARCHAR")
         con.commit()
 
 

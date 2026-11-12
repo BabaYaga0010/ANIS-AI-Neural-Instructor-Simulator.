@@ -91,7 +91,8 @@ function Shell({ path, go }) {
   const [modules, setModules] = useState([])
   const toast = useToast()
 
-  useEffect(() => { api.modules().then(setModules).catch(() => setModules([])) }, [])
+  const loadModules = () => api.modules().then(setModules).catch(() => setModules([]))
+  useEffect(() => { loadModules() }, [])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -120,11 +121,11 @@ function Shell({ path, go }) {
   if (moduleMatch) {
     const mod = modules.find(m => String(m.id) === moduleMatch[1])
     crumbs = ['Modules', mod?.code || 'Module']
-    page = <ModuleDetail moduleId={moduleMatch[1]} go={go} />
+    page = <ModuleDetail moduleId={moduleMatch[1]} go={go} onChanged={loadModules} />
   } else {
     switch (path) {
       case '/overview': page = <Overview go={go} />; break
-      case '/modules': page = <Modules go={go} />; break
+      case '/modules': page = <Modules go={go} onChanged={loadModules} />; break
       case '/sessions': page = <Sessions />; break
       case '/documents': page = <Documents />; break
       case '/ask': page = <AskTeacher />; break
@@ -149,7 +150,7 @@ function Shell({ path, go }) {
         <TopBar crumbs={crumbs} onMenu={() => setMobileOpen(true)} />
         <main className="flex-1">
           <AnimatePresence mode="wait">
-            <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.28 }}>
+            <motion.div key={path} initial={{ opacity: 0, scale: 0.97, filter: 'blur(6px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.96, filter: 'blur(6px)' }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }}>
               {page}
             </motion.div>
           </AnimatePresence>

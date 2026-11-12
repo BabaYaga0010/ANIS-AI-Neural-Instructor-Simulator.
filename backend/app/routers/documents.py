@@ -64,6 +64,22 @@ def get_document(doc_id: int, user: User = Depends(current_user), db=Depends(get
     return doc_out(d)
 
 
+@router.delete("/{doc_id}", status_code=204)
+def delete_document(doc_id: int, user: User = Depends(current_user), db=Depends(get_session)):
+    d = db.get(Document, doc_id)
+    if d is None:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Document not found"}})
+    try:
+        p = Path(d.path)
+        if p.exists():
+            p.unlink()
+    except OSError:
+        raise HTTPException(500, detail={"error": {"code": "internal", "message": "Could not delete file from disk"}})
+    db.delete(d)
+    db.commit()
+    return None
+
+
 @router.get("/{doc_id}/file")
 def download_document(doc_id: int, user: User = Depends(current_user), db=Depends(get_session)):
     d = db.get(Document, doc_id)

@@ -23,7 +23,11 @@ Base URL dev: http://127.0.0.1:8000. Web (Vite dev): http://127.0.0.1:5173, prox
 - /api/ask and ingestion/VLM use THESE profile keys first; env fallback keys stay for the developer only.
 
 - GET /api/modules → [{id, code:"RT301", name:"Administration des réseaux", professor, color}]
-- Admin accounts seeded from env ADMIN_EMAILS (comma-separated). No public admin signup.
+- POST /api/modules {code, name, professor?, professor_email?, support?, color?, semester?, description?} → 201. code unique.
+- PATCH /api/modules/{id} {...} → updated
+- DELETE /api/modules/{id} → 204 (cascades sessions/documents? NO — sessions/documents stay orphaned with module_id NULL? Simpler: refuse delete with 409 module_in_use if sessions exist; else delete).
+- Module carries: code, name, professor_name, professor_email, support_note (text "support de cours" description), color, semester, description.
+- Support de cours files per module = existing /api/documents with type=support (upload/delete already exists? DELETE /api/documents/{id} → add if missing).
 
 ## Sessions (BBB)
 - GET /api/sessions?module_id=&status=ready|processing&q=&limit=&offset= → {items:[{id, module_id, module_code, title, date, duration_s, participants, status, language, summary_preview, score}], total}

@@ -1,6 +1,6 @@
 {
   "modules": [
-    {"code": "RT301", "name": "Administration des réseaux", "professor": "M. Benali", "color": "#0ea5e9"},
+    {"code": "RT301", "name": "Administration des réseaux", "professor": "Pr. Bennani", "color": "#0ea5e9"},
     {"code": "DM210", "name": "Développement Mobile", "professor": "Mme. Chraibi", "color": "#8b5cf6"}
   ],
   "sessions": [
