@@ -85,7 +85,7 @@ export const api = {
   session: (id) => request(`/sessions/${id}`),
   sessionTimeline: (id) => request(`/sessions/${id}/timeline`),
   // Ingest / pipeline
-  ingest: (bbb_url, force = false) => request('/ingest', { method: 'POST', body: { bbb_url, force } }),
+  ingest: (bbb_url, force = false, session_id) => request('/ingest', { method: 'POST', body: { bbb_url, force, session_id } }),
   ingestJob: (job_id) => request(`/ingest/${job_id}`),
   ingestJobs: () => request('/ingest'),
   // Assistant (RAG)

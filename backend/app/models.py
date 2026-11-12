@@ -118,6 +118,7 @@ class IngestJob(SQLModel, table=True):
     progress: int = 0
     log_tail: str = "[]"  # JSON list[str]
     session_id: Optional[int] = None
+    target_session_id: Optional[int] = Field(default=None)  # fill this séance instead of creating a new one
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
 
 

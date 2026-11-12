@@ -65,23 +65,47 @@ def run_ingest_job(job_id: int):
             notes = pipeline.vlm_notes(lesson, log, vlm_cfg)
             # persist session
             _set(db, job, step="store", progress=90)
-            sess = Session(
-                module_id=_module_for(meta.get("course", "")),
-                recording_id=job.recording_id,
-                title=meta.get("title") or f"Recording {job.recording_id[-6:]}",
-                date=meta.get("date") or "",
-                duration_s=float(meta.get("duration_s") or 0),
-                participants=str(meta.get("participants") or ""),
-                status="ready",
-                language=(transcript or {}).get("language") or "fr",
-                summary_md=f"# {meta.get('title', 'Enregistrement')}\n\nCours: {meta.get('course', '')}",
-                summary_preview=(meta.get("title") or "")[:200],
-                share_windows=json.dumps([{"start_s": s, "end_s": e} for s, e in windows]),
-                score=0,
-            )
-            db.add(sess)
-            db.commit()
-            db.refresh(sess)
+            target = job.target_session_id
+            if target is not None:
+                sess = db.get(Session, target)
+                if sess is None:
+                    raise RuntimeError(f"target séance {target} introuvable")
+                # wipe previous transcript/notes, keep the séance row and its documents
+                for old in db.exec(select(TranscriptSegment).where(TranscriptSegment.session_id == sess.id)).all():
+                    db.delete(old)
+                for old in db.exec(select(LessonNote).where(LessonNote.session_id == sess.id)).all():
+                    db.delete(old)
+                sess.recording_id = job.recording_id
+                sess.date = meta.get("date") or sess.date
+                sess.duration_s = float(meta.get("duration_s") or 0)
+                sess.participants = str(meta.get("participants") or sess.participants)
+                sess.status = "ready"
+                sess.language = (transcript or {}).get("language") or sess.language or "fr"
+                sess.summary_md = f"# {sess.title}\n\nCours: {meta.get('course', '')}"
+                sess.summary_preview = sess.title[:200]
+                sess.share_windows = json.dumps([{"start_s": s, "end_s": e} for s, e in windows])
+                db.add(sess)
+                db.commit()
+                db.refresh(sess)
+                log(f"updated séance #{sess.id} in place")
+            else:
+                sess = Session(
+                    module_id=_module_for(meta.get("course", "")),
+                    recording_id=job.recording_id,
+                    title=meta.get("title") or f"Recording {job.recording_id[-6:]}",
+                    date=meta.get("date") or "",
+                    duration_s=float(meta.get("duration_s") or 0),
+                    participants=str(meta.get("participants") or ""),
+                    status="ready",
+                    language=(transcript or {}).get("language") or "fr",
+                    summary_md=f"# {meta.get('title', 'Enregistrement')}\n\nCours: {meta.get('course', '')}",
+                    summary_preview=(meta.get("title") or "")[:200],
+                    share_windows=json.dumps([{"start_s": s, "end_s": e} for s, e in windows]),
+                    score=0,
+                )
+                db.add(sess)
+                db.commit()
+                db.refresh(sess)
             for seg in (transcript or {}).get("segments", []):
                 db.add(TranscriptSegment(session_id=sess.id, start_s=seg["start"],
                                          end_s=seg["end"], text=seg["text"]))

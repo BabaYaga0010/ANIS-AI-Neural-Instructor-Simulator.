@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText } from 'lucide-react'
+import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle } from 'lucide-react'
 import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { api } from '../lib/api.js'
+import { api, ApiError } from '../lib/api.js'
 import { fmtDate, fmtDuration, fmtT } from '../lib/format.js'
 
 const statusKey = (s) => String(s || '').toLowerCase()
@@ -34,6 +34,11 @@ export default function Sessions({ embedded = false, moduleId }) {
   const [timeline, setTimeline] = useState(null)
   const [snippet, setSnippet] = useState(null)
   const [seanceDocs, setSeanceDocs] = useState(null)
+  const [bbbUrl, setBbbUrl] = useState('')
+  const [bbbBusy, setBbbBusy] = useState(false)
+  const [bbbError, setBbbError] = useState(null)
+  const [ingestion, setIngestion] = useState(null) // {jobId, status, progress, log}
+  const [reloadKey, setReloadKey] = useState(0)
   const [newForm, setNewForm] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDate, setNewDate] = useState('')
@@ -64,7 +69,7 @@ export default function Sessions({ embedded = false, moduleId }) {
     api.session(selectedId).then(setDetail).catch(() => setDetail({ error: true })).finally(() => setDetailLoading(false))
     api.sessionTimeline(selectedId).then(t => setTimeline(Array.isArray(t) ? t : [])).catch(() => setTimeline([]))
     api.documents({ session_id: selectedId }).then(d => setSeanceDocs(Array.isArray(d) ? d : (d?.items || []))).catch(() => setSeanceDocs([]))
-  }, [selectedId])
+  }, [selectedId, reloadKey])
 
   const createSeance = async () => {
     const title = newTitle.trim()
@@ -78,6 +83,56 @@ export default function Sessions({ embedded = false, moduleId }) {
       console.error(e)
     } finally {
       setCreating(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!ingestion?.jobId || ['done', 'error'].includes(ingestion.status)) return
+    const t = setInterval(async () => {
+      try {
+        const j = await api.ingestJob(ingestion.jobId)
+        const tail = Array.isArray(j?.log_tail) ? j.log_tail[j.log_tail.length - 1] : ''
+        setIngestion(prev => prev ? { ...prev, status: j.status, progress: j.progress, log: tail } : prev)
+        if (j.status === 'done' || j.status === 'error') {
+          clearInterval(t)
+          if (j.status === 'done') {
+            setTimeout(() => { setIngestion(null); setReloadKey(k => k + 1) }, 1200)
+          }
+        }
+      } catch { /* keep polling */ }
+    }, 3000)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ingestion?.jobId, ingestion?.status])
+
+  const reIngest = async () => {
+    const rid = detail?.meta?.recording_id
+    if (!rid || bbbBusy) return
+    setBbbBusy(true); setBbbError(null)
+    try {
+      const res = await api.ingest(`https://visioconference.supmti.ac.ma/playback/presentation/2.3/${rid}`, true, selectedId)
+      const id = res?.job_id || res?.id
+      setIngestion({ jobId: id, status: res?.already_running ? 'running' : 'queued', progress: 0, log: 'Ré-ingestion demandée' })
+    } catch (e) {
+      setBbbError(e instanceof ApiError ? e.message : 'Ré-ingestion impossible.')
+    } finally {
+      setBbbBusy(false)
+    }
+  }
+
+  const startIngest = async (force = false) => {
+    const v = bbbUrl.trim()
+    if (!v || bbbBusy) return
+    setBbbBusy(true); setBbbError(null)
+    try {
+      const res = await api.ingest(v, force, selectedId)
+      const id = res?.job_id || res?.id
+      setBbbUrl('')
+      setIngestion({ jobId: id, status: res?.already_running ? 'running' : 'queued', progress: 0, log: 'Job d’ingestion créé' })
+    } catch (e) {
+      setBbbError(e instanceof ApiError ? e.message : 'Extraction impossible.')
+    } finally {
+      setBbbBusy(false)
     }
   }
 
@@ -202,6 +257,32 @@ export default function Sessions({ embedded = false, moduleId }) {
             {snippet && (
               <pre className="mt-2 text-[11px] font-mono leading-5 bg-black border border-border rounded-xl p-3 overflow-x-auto text-[#C9C9C9] whitespace-pre-wrap">{snippet.snippet_text || '(extrait indisponible)'}</pre>
             )}
+          </section>
+
+          <section className="mt-4">
+            <div className="section-label mb-1.5 flex items-center gap-1.5"><Link2 size={11} className="text-amber" />Enregistrement BBB</div>
+            {d.meta?.recording_id ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ok/30 bg-ok/5 px-3 py-2.5 text-[11px] text-ok">
+                <CheckCircle2 size={13} />Lié à un enregistrement
+                <a href={`https://visioconference.supmti.ac.ma/playback/presentation/2.3/${d.meta.recording_id}`} target="_blank" rel="noreferrer" className="underline text-amber truncate max-w-[280px]">{d.meta.recording_id}</a>
+                <button onClick={reIngest} disabled={bbbBusy} className="ml-auto text-[10px] font-semibold text-muted border border-border rounded-lg px-2 py-1 hover:text-text disabled:opacity-40">Ré-ingérer</button>
+              </div>
+            ) : ingestion ? (
+              <div className="rounded-xl border border-amber/30 bg-amber/5 px-3 py-3 text-[11px]">
+                <div className="flex items-center gap-2 text-amber"><Loader size={12} className="animate-spin" />{ingestion.status === 'error' ? 'Échec de l’extraction' : `Extraction en cours… ${Math.round(ingestion.progress ?? 0)}%`}</div>
+                <div className="mt-2 h-1.5 rounded-full bg-base overflow-hidden"><div className="h-full bg-amber transition-all" style={{ width: `${Math.min(100, ingestion.progress ?? 5)}%` }} /></div>
+                {ingestion.log && <div className="mt-2 text-[9px] font-mono text-muted truncate">{ingestion.log}</div>}
+              </div>
+            ) : (
+              <form onSubmit={e => { e.preventDefault(); startIngest(false) }} className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex items-center gap-2 bg-base border border-amber/30 rounded-xl px-3 focus-within:border-amber/50">
+                  <Link2 size={14} className="text-amber shrink-0" />
+                  <input value={bbbUrl} onChange={e => setBbbUrl(e.target.value)} placeholder="Colle ici le lien BBB de la séance (…/presentation/…)" className="w-full bg-transparent outline-none text-xs text-text placeholder:text-muted py-2.5" aria-label="Lien BBB de la séance" />
+                </div>
+                <button type="submit" disabled={!bbbUrl.trim() || bbbBusy} className="flex items-center justify-center gap-2 text-[12px] font-semibold text-[#000000] bg-amber rounded-xl px-4 py-2.5 hover:brightness-110 transition-colors disabled:opacity-40"><Radio size={13} />{bbbBusy ? 'Envoi…' : 'Extraire les données'}</button>
+              </form>
+            )}
+            {bbbError && <div className="mt-2 flex items-center gap-1.5 text-[10px] text-bad"><AlertCircle size={10} />{bbbError}</div>}
           </section>
 
           <section className="mt-4">

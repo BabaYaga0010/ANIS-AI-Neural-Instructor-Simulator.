@@ -50,6 +50,9 @@ def _migrate():
         if "study" not in cols:
             con.execute("ALTER TABLE user ADD COLUMN study VARCHAR NOT NULL DEFAULT ''")
         mcols = {r[1] for r in con.execute("PRAGMA table_info(module)").fetchall()}
+        jcols = {r[1] for r in con.execute("PRAGMA table_info(ingest_job)").fetchall()}
+        if jcols and "target_session_id" not in jcols:
+            con.execute("ALTER TABLE ingest_job ADD COLUMN target_session_id INTEGER")
         dcols = {r[1] for r in con.execute("PRAGMA table_info(document)").fetchall()}
         if dcols and "session_id" not in dcols:
             con.execute("ALTER TABLE document ADD COLUMN session_id INTEGER REFERENCES session(id)")
