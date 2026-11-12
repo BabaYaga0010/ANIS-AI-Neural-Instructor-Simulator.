@@ -81,6 +81,7 @@ export const api = {
   deleteModule: (id) => request(`/modules/${id}`, { method: 'DELETE' }),
   // Sessions (BBB)
   sessions: (params) => request(`/sessions${qs(params)}`),
+  createSession: ({ module_id, title, date }) => request('/sessions', { method: 'POST', body: { module_id, title, date } }),
   session: (id) => request(`/sessions/${id}`),
   sessionTimeline: (id) => request(`/sessions/${id}/timeline`),
   // Ingest / pipeline

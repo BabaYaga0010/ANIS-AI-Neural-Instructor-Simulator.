@@ -34,6 +34,10 @@ export default function Sessions({ embedded = false, moduleId }) {
   const [timeline, setTimeline] = useState(null)
   const [snippet, setSnippet] = useState(null)
   const [seanceDocs, setSeanceDocs] = useState(null)
+  const [newForm, setNewForm] = useState(false)
+  const [newTitle, setNewTitle] = useState('')
+  const [newDate, setNewDate] = useState('')
+  const [creating, setCreating] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
 
   const load = useCallback(() => {
@@ -62,8 +66,37 @@ export default function Sessions({ embedded = false, moduleId }) {
     api.documents({ session_id: selectedId }).then(d => setSeanceDocs(Array.isArray(d) ? d : (d?.items || []))).catch(() => setSeanceDocs([]))
   }, [selectedId])
 
+  const createSeance = async () => {
+    const title = newTitle.trim()
+    if (!title || creating) return
+    setCreating(true)
+    try {
+      await api.createSession({ module_id: moduleId, title, date: newDate || undefined })
+      setNewTitle(''); setNewDate(''); setNewForm(false)
+      load()
+    } catch (e) {
+      console.error(e)
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const list = (
     <div className="card flex flex-col h-[560px] lg:h-[640px] overflow-hidden">
+      {moduleId && (
+        <div className="px-3 pt-3 border-b border-border">
+          {newForm ? (
+            <form onSubmit={e => { e.preventDefault(); createSeance() }} className="flex items-center gap-2 pb-3">
+              <input autoFocus value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre (ex. Séance 1 — Installation Linux)" className="flex-1 min-w-0 bg-base border border-amber/40 rounded-xl px-3 py-2 text-xs text-text outline-none" aria-label="Titre de la séance" />
+              <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} className="bg-base border border-border rounded-xl px-2 py-2 text-xs text-muted outline-none" aria-label="Date" />
+              <button type="submit" disabled={creating || !newTitle.trim()} className="text-[11px] font-semibold text-[#000] bg-amber rounded-xl px-3 py-2 disabled:opacity-40">{creating ? '…' : 'Créer'}</button>
+              <button type="button" onClick={() => setNewForm(false)} className="text-[11px] text-muted hover:text-text px-2 py-2">✕</button>
+            </form>
+          ) : (
+            <button onClick={() => setNewForm(true)} className="w-full mb-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-amber border border-amber/30 rounded-xl py-2.5 hover:bg-amber/10 transition-colors">+ Nouvelle séance</button>
+          )}
+        </div>
+      )}
       <div className="p-3 border-b border-border">
         <div className="flex items-center gap-2 bg-base border border-border rounded-xl px-3 py-2 focus-within:border-amber/40">
           <Search size={14} className="text-muted" />

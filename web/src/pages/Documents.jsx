@@ -9,7 +9,7 @@ const TYPE_LABEL = { support: 'Support de cours', tp: 'TP', td: 'TD' }
 const TYPE_ICON = { support: <BookOpen size={13} />, tp: <FileText size={13} />, td: <FileQuestion size={13} /> }
 const fmtSize = (b) => b == null ? '' : b > 1048576 ? `${(b / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`
 
-export default function Documents({ embedded = false, moduleId }) {
+export default function Documents({ embedded = false, moduleId, onGoSessions }) {
   const toast = useToast()
   const [docs, setDocs] = useState(null)
   const [error, setError] = useState(null)
@@ -32,13 +32,15 @@ export default function Documents({ embedded = false, moduleId }) {
       .catch(e => { setDocs([]); setError(e.message) })
   }, [moduleId, query, type])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+  const [seancesChecked, setSeancesChecked] = useState(false)
   useEffect(() => { api.modules().then(m => { setModules(m || []); setUploadModule(prev => prev || String(moduleId || m?.[0]?.id || '')) }).catch(() => {}) }, [moduleId])
   // séances of the upload module + a global séance map for list badges
   useEffect(() => {
     if (!uploadModule) { setSeances([]); setUploadSession(''); return }
+    setSeancesChecked(false)
     api.sessions({ module_id: Number(uploadModule), status: 'ready', limit: 50 })
-      .then(d => { const items = Array.isArray(d?.items) ? d.items : (Array.isArray(d) ? d : []); setSeances(items); setUploadSession('') })
-      .catch(() => { setSeances([]); setUploadSession('') })
+      .then(d => { const items = Array.isArray(d?.items) ? d.items : (Array.isArray(d) ? d : []); setSeances(items); setUploadSession(''); setSeancesChecked(true) })
+      .catch(() => { setSeances([]); setUploadSession(''); setSeancesChecked(true) })
   }, [uploadModule])
   useEffect(() => {
     api.sessions({ limit: 50 })
@@ -92,9 +94,16 @@ export default function Documents({ embedded = false, moduleId }) {
             <option value="">Séance…</option>
             {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
           </select>
-        ) : (
-          <div className="text-[10px] text-warn border border-warn/30 bg-warn/5 rounded-xl px-3 py-2 mb-2">Aucune séance prête pour ce module — le dépôt restera au niveau du module.</div>
-        )}
+        ) : seancesChecked ? (
+          <div className="text-center border border-warn/30 bg-warn/5 rounded-xl px-4 py-5 mb-2">
+            <div className="text-[12px] text-warn font-semibold mb-1">Aucune séance dans ce module</div>
+            <div className="text-[11px] text-muted mb-3">Créez d’abord les séances — les documents se rattachent ensuite à chaque séance.</div>
+            {onGoSessions
+              ? <button onClick={onGoSessions} className="text-[12px] font-semibold text-[#000] bg-amber rounded-xl px-4 py-2 hover:brightness-110">Aller aux Séances →</button>
+              : <span className="text-[11px] text-muted">Créez une séance depuis l’onglet Sessions du module.</span>}
+          </div>
+        ) : null}
+        {seances.length > 0 && (
         <div
           className={`rounded-xl border border-dashed px-4 py-4 text-center transition-colors cursor-pointer ${dragging ? 'border-amber/60 bg-amber/10' : 'border-border hover:border-amber/40'}`}
           role="button" tabIndex={0} aria-label="Déposer un fichier ou cliquer pour parcourir"
@@ -107,6 +116,7 @@ export default function Documents({ embedded = false, moduleId }) {
           <div className="text-[9px] text-muted mt-0.5">PDF, slides, images — dépôt réel vers l’API</div>
           <input ref={fileRef} type="file" multiple className="hidden" onChange={e => upload(e.target.files)} accept=".pdf,.png,.jpg,.jpeg,.ppt,.pptx,.doc,.docx" />
         </div>
+        )}
       </div>
       <div className="flex-1 overflow-y-auto p-2">
         {docs === null && <div className="text-xs text-muted text-center py-8">Chargement…</div>}

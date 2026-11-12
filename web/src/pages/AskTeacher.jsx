@@ -219,7 +219,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
           <span className="section-label mb-1 block">Séance</span>
           <select value={newSession} onChange={e => setNewSession(e.target.value)} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
             <option value="">Tout le module</option>
-            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
+            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
           </select>
         </label>
       )}

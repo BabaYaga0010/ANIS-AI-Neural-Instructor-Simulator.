@@ -89,7 +89,7 @@ export default function ModuleDetail({ moduleId, go, initialTab = 'sessions', on
         />
         <div className="mt-4">
           {tab === 'sessions' && <Sessions embedded moduleId={mod.id} />}
-          {tab === 'documents' && <Documents embedded moduleId={mod.id} />}
+          {tab === 'documents' && <Documents embedded moduleId={mod.id} onGoSessions={() => setTab('sessions')} />}
           {tab === 'ask' && <AskTeacher embedded module={mod} />}
         </div>
       </div>

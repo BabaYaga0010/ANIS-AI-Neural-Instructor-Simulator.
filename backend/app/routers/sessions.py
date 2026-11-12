@@ -1,6 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlmodel import select
 
 from ..db import get_session
@@ -70,3 +71,30 @@ def timeline(session_id: int, user: User = Depends(current_user), db=Depends(get
         for sg in segs[:: max(1, len(segs) // 8 or 1)][:8]:
             out.append({"t_s": sg.start_s, "window": None, "snippet_text": sg.text[:300]})
     return out
+
+
+
+class SessionIn(BaseModel):
+    module_id: int
+    title: str
+    date: str | None = None
+
+
+@router.post("", status_code=201)
+def create_session_manual(body: SessionIn, user: User = Depends(current_user), db=Depends(get_session)):
+    """Maak handmatig een séance aan binnen een module (bv. voordat er documenten/chats aan komen)."""
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(400, detail={"error": {"code": "validation", "message": "Titre vide"}})
+    mod = db.get(Module, body.module_id)
+    if mod is None:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Module introuvable"}})
+    sess = Session(module_id=mod.id, recording_id=None, title=title,
+                   date=(body.date or "").strip(), duration_s=0.0, participants="",
+                   status="ready", language="fr",
+                   summary_md="Séance créée manuellement.", summary_preview="",
+                   key_points="[]", homework="[]", share_windows="[]", qa_log="[]")
+    db.add(sess)
+    db.commit()
+    db.refresh(sess)
+    return session_item(db, sess)
