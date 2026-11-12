@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlmodel import Session as OrmSession
 from sqlmodel import select
 
-from .. import ai_keys, config, rag
+from .. import ai_keys, chatextract, config, rag
 from ..db import engine
 from ..models import IngestJob, LessonNote, Module, Session, TranscriptSegment
 from . import pipeline
@@ -121,6 +121,8 @@ def run_ingest_job(job_id: int):
                 db.add(LessonNote(session_id=sess.id, t_s=0.0, body="Slides: " + " | ".join(slides_clean)[:2000]))
             db.commit()
             rag.index_session(db, sess.id)
+            chat_stats = chatextract.extract_chat(job.recording_id, sess.id)
+            log(f"chat extracted: {chat_stats}")
             _set(db, job, status="done", step="done", progress=100, session_id=sess.id)
             log("ingest complete")
         except Exception as e:

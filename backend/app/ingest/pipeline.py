@@ -182,7 +182,8 @@ def transcribe(audio: Path, clean: Path, log) -> dict | None:
     if r.returncode != 0 or not wav.exists():
         log("ffmpeg audio extraction failed")
         return None
-    kwargs = dict(language=None, vad_filter=True, beam_size=5)
+    lang = os.environ.get("VT_LANGUAGE", "fr")  # French by default for SupMTI
+    kwargs = dict(language=lang or None, vad_filter=True, beam_size=5, initial_prompt="Cours SupMTI — cours en français, vocabulaire réseau Linux.")
     segments, info = model.transcribe(str(wav), **kwargs)
     log(f"Detected language: {info.language} (prob {info.language_probability:.2f})")
     segs = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments]
@@ -263,10 +264,14 @@ def vlm_notes(lesson: dict, log, vlm_cfg: dict | None = None) -> list[dict]:
                       "messages": [{"role": "user", "content": [
                           {"type": "text", "text": prompt},
                           {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]}],
-                      "max_tokens": 500, "temperature": 0.1},
-                timeout=60)
+                      "max_tokens": 1800, "temperature": 0.1},
+                timeout=180)
             r.raise_for_status()
-            text = r.json()["choices"][0]["message"]["content"].strip()
+            msg = r.json()["choices"][0]["message"]
+            text = (msg.get("content") or "").strip()
+            if not text:
+                log(f"VLM frame {fr.get('file')}: content vide (raisonnement tronqué ou [unclear])")
+                continue
             notes.append({"t_s": float(fr.get("t_s", 0.0)), "body": text})
         except Exception as e:
             msg = str(e)

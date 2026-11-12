@@ -24,6 +24,7 @@ def init_db():
                 con.execute("DROP TABLE document_fts")
                 doc_cols = set()
             con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS document_fts USING fts5(text, document_id UNINDEXED, module_id UNINDEXED, page UNINDEXED, session_id UNINDEXED)")
+            con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS chat_fts USING fts5(message, sender UNINDEXED, role UNINDEXED, session_id UNINDEXED, t_s UNINDEXED)")
             con.commit()
         FTS_OK = True
     except sqlite3.OperationalError:

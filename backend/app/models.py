@@ -87,6 +87,16 @@ class LessonNote(SQLModel, table=True):
     body: str
 
 
+class ChatLog(SQLModel, table=True):
+    __tablename__ = "chat_log"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="session.id", index=True)
+    t_s: float = 0.0
+    sender: str = ""
+    sender_role: str = "VIEWER"  # VIEWER | MODERATOR
+    message: str = Field(sa_type=Text)
+
+
 class Document(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     module_id: int = Field(foreign_key="module.id", index=True)

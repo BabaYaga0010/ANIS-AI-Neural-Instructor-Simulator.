@@ -106,6 +106,30 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
         except sqlite3.OperationalError:
             pass
 
+    # Classroom chat log (Prof + students)
+    if dbmod.fts_available():
+        try:
+            with sqlite3.connect(config.DB_PATH) as con:
+                con.row_factory = sqlite3.Row
+                if session_ids is None:
+                    rows = con.execute(
+                        "SELECT * FROM chat_fts WHERE chat_fts MATCH ? ORDER BY bm25(chat_fts) LIMIT 12",
+                        (q,)).fetchall()
+                elif session_ids:
+                    ph = ",".join("?" * len(session_ids))
+                    rows = con.execute(
+                        f"SELECT * FROM chat_fts WHERE chat_fts MATCH ? AND session_id IN ({ph}) "
+                        "ORDER BY bm25(chat_fts) LIMIT 12",
+                        (q, *session_ids)).fetchall()
+                else:
+                    rows = []
+            for r in rows:
+                hits.append({"kind": "chat", "session_id": r["session_id"],
+                             "t_s": float(r["t_s"]), "text": r["message"],
+                             "sender": r["sender"], "sender_role": r["role"]})
+        except sqlite3.OperationalError:
+            pass
+
     # No lexical hit at all: fall back to lesson notes of the scoped sessions
     # (or the two most recent sessions), so broad questions still get grounded context.
     if not hits:
@@ -122,6 +146,32 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
     sess_cache: dict[int, Session] = {}
     doc_cache: dict[int, Document] = {}
     for h in hits:
+        if h["kind"] == "chat":
+            key = ("chat", h["session_id"], round(h["t_s"]), h.get("sender"), h["text"][:60])
+            if key in seen:
+                continue
+            seen.add(key)
+            s = sess_cache.get(h["session_id"])
+            if s is None:
+                s = db.get(Session, h["session_id"])
+                if s is None:
+                    continue
+                sess_cache[h["session_id"]] = s
+            mod = db.get(Module, s.module_id)
+            mm, ss = divmod(int(h["t_s"]), 60)
+            who = "Prof" if h.get("sender_role") == "MODERATOR" else (h.get("sender") or "student")
+            out.append({
+                "kind": "chat",
+                "label": f"Chat t={mm}:{ss:02d} · {who}",
+                "ref_id": s.id,
+                "detail": f"{mod.code if mod else ''} · {s.title}",
+                "text": f"{who}: {h['text']}",
+                "t_s": h["t_s"],
+                "session_id": s.id,
+            })
+            if len(out) >= k:
+                break
+            continue
         if h["kind"] == "document":
             d = doc_cache.get(h["document_id"])
             if d is None:
@@ -218,6 +268,8 @@ def fmt_context(hits):
     for i, h in enumerate(hits, 1):
         if h["kind"] == "document":
             blocks.append(f"[CONTEXT {i}] (Doc · {h['detail']} · page {h.get('page', 1)})\n{h['text']}")
+        elif h["kind"] == "chat":
+            blocks.append(f"[CONTEXT {i}] (Chat · {h['detail']})\n{h['text']}")
         else:
             mm, ss = divmod(int(h["t_s"]), 60)
             blocks.append(f"[CONTEXT {i}] (Séance t={mm}:{ss:02d} · {h['detail']})\n{h['text']}")
@@ -234,15 +286,21 @@ def source_chips(hits):
             seen.add(key)
             chips.append({"kind": "document", "label": h["label"],
                           "ref_id": h["ref_id"], "detail": h["detail"], "page": h.get("page")})
-            continue
-        key = (h["ref_id"], int(h["t_s"]))
-        if key in seen:
-            continue
-        seen.add(key)
-        mm, ss = divmod(int(h["t_s"]), 60)
-        chips.append({"kind": h["kind"], "label": f"Séance t={mm}:{ss:02d}",
-                      "ref_id": h["ref_id"], "detail": h["detail"], "t_s": h["t_s"],
-                      "session_id": h.get("session_id")})
+        elif h["kind"] == "chat":
+            key = ("chat", h["ref_id"], int(h["t_s"]), h.get("sender"))
+            if key in seen:
+                continue
+            seen.add(key)
+            chips.append({"kind": "chat", "label": h["label"],
+                          "ref_id": h["ref_id"], "detail": h["detail"],
+                          "t_s": h["t_s"], "session_id": h.get("session_id")})
+        else:
+            key = (h["ref_id"], int(h["t_s"]))
+            if key in seen:
+                continue
+            seen.add(key)
+            chips.append({"kind": h["kind"], "label": h["label"], "ref_id": h["ref_id"],
+                          "detail": h["detail"], "t_s": h["t_s"], "session_id": h.get("session_id")})
     return chips
 
 
