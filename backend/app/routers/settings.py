@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 import httpx
@@ -68,7 +69,12 @@ def put_ai(body: AiSettingsIn, user: User = Depends(current_user), db=Depends(ge
         if side is None:
             continue
         if side.endpoint is not None:
-            setattr(s, f"{which}_endpoint", side.endpoint.strip())
+            ep = side.endpoint.strip()
+            # tolerate "@url:`https://…`" style pastes: keep the first URL token
+            m = re.search(r"https?://[^\s'\"`]+", ep)
+            if m:
+                ep = m.group(0)
+            setattr(s, f"{which}_endpoint", ep)
         if side.model is not None:
             setattr(s, f"{which}_model", side.model.strip())
         if side.api_key is not None:
@@ -112,3 +118,28 @@ def test_ai(body: TestIn, user: User = Depends(current_user), db=Depends(get_ses
         if cfg["key"] and cfg["key"] in msg:
             msg = msg.replace(cfg["key"], "***")
         return {"ok": False, "error": msg[:300], "source": cfg["source"]}
+
+
+@router.post("/ai/models")
+def list_models(body: TestIn, user: User = Depends(current_user), db=Depends(get_session)):
+    """List models from an OpenAI-compatible provider (GET {base}/models)."""
+    which = body.which.strip().lower()
+    if which not in ("assistant", "vlm"):
+        raise err("validation", "which doit être 'assistant' ou 'vlm'", 400)
+    cfg = ai_keys.resolve(db, user.id)[which]
+    if not cfg["key"]:
+        return {"ok": False, "error": "no_key", "models": []}
+    try:
+        r = httpx.get(ai_keys.models_url(cfg["endpoint"]),
+                      headers={"Authorization": f"Bearer {cfg['key']}"},
+                      timeout=15)
+        r.raise_for_status()
+        data = r.json()
+        items = data.get("data", data if isinstance(data, list) else [])
+        models = sorted({str(m.get("id")) for m in items if isinstance(m, dict) and m.get("id")})
+        return {"ok": True, "models": models, "source": cfg["source"]}
+    except Exception as e:
+        msg = str(e)
+        if cfg["key"] and cfg["key"] in msg:
+            msg = msg.replace(cfg["key"], "***")
+        return {"ok": False, "error": msg[:300], "models": [], "source": cfg["source"]}

@@ -14,6 +14,9 @@ export default function AiKeyCard({ which, title, desc, icon }) {
   const [busy, setBusy] = useState(false)
   const [testBusy, setTestBusy] = useState(false)
   const [testResult, setTestResult] = useState(null) // { ok: bool, error?: string }
+  const [models, setModels] = useState([])
+  const [modelsBusy, setModelsBusy] = useState(false)
+  const [modelsMsg, setModelsMsg] = useState(null)
   const [msg, setMsg] = useState(null)
 
   useEffect(() => {
@@ -75,6 +78,33 @@ export default function AiKeyCard({ which, title, desc, icon }) {
     }
   }
 
+  const loadModels = async () => {
+    setModelsBusy(true); setModelsMsg(null)
+    try {
+      // save what’s on screen first so the list reflects the entered key/endpoint
+      const patch = { [which]: { endpoint: endpoint.trim(), model: model.trim() } }
+      if (apiKey.trim()) patch[which].api_key = apiKey.trim()
+      const saved = await api.saveAiSettings(patch)
+      const slot = saved?.[which]
+      if (slot) { setHasKey(!!slot.has_key); setKeyHint(slot.key_hint || null) }
+      setApiKey('')
+      const d = await api.listModels(which)
+      if (d?.ok && Array.isArray(d.models) && d.models.length) {
+        setModels(d.models)
+        setModelsMsg({ kind: 'ok', text: `${d.models.length} modèles trouvés.` })
+        if (!model.trim() && d.models.length === 1) setModel(d.models[0])
+      } else {
+        setModels([])
+        setModelsMsg({ kind: 'err', text: d?.error ? `Échec du chargement : ${d.error}` : 'Aucun modèle retourné par le provider.' })
+      }
+    } catch (e) {
+      setModels([])
+      setModelsMsg({ kind: 'err', text: e instanceof ApiError ? e.message : 'Chargement des modèles impossible.' })
+    } finally {
+      setModelsBusy(false)
+    }
+  }
+
   const inputCls = 'w-full bg-base border border-border rounded-xl px-3 py-2.5 text-sm text-text placeholder:text-muted outline-none focus:border-amber/40 font-mono'
 
   return (
@@ -101,8 +131,16 @@ export default function AiKeyCard({ which, title, desc, icon }) {
             <input value={endpoint} onChange={e => setEndpoint(e.target.value)} placeholder="https://api.example.com/v1" className={inputCls} aria-label={`${title} — endpoint`} autoCapitalize="none" spellCheck={false} />
           </label>
           <label className="block">
-            <span className="section-label mb-1 block">Modèle</span>
-            <input value={model} onChange={e => setModel(e.target.value)} placeholder="ex. gpt-4o-mini / qwen2.5-vl-7b" className={inputCls} aria-label={`${title} — modèle`} autoCapitalize="none" spellCheck={false} />
+            <span className="section-label mb-1 flex items-center justify-between gap-2">Modèle
+              <button type="button" onClick={loadModels} disabled={modelsBusy || (!hasKey && !apiKey.trim())} className="text-[10px] normal-case font-sans text-amber border border-amber/30 rounded-full px-2 py-0.5 hover:bg-amber/10 transition-colors disabled:opacity-40 flex items-center gap-1" title={!hasKey && !apiKey.trim() ? 'Enregistrez une clé d’abord' : 'GET {endpoint}/models'}>
+                {modelsBusy ? <Loader2 size={10} className="animate-spin" /> : null}Charger les modèles
+              </button>
+            </span>
+            <input value={model} onChange={e => setModel(e.target.value)} placeholder="ex. gpt-4o-mini / qwen2.5-vl-7b" className={inputCls} aria-label={`${title} — modèle`} autoCapitalize="none" spellCheck={false} list={`${which}-models`} />
+            <datalist id={`${which}-models`}>
+              {models.map(m => <option key={m} value={m} />)}
+            </datalist>
+            {modelsMsg && <span className={`text-[10px] mt-1 block ${modelsMsg.kind === 'ok' ? 'text-ok' : 'text-bad'}`}>{modelsMsg.text}</span>}
           </label>
           <label className="block">
             <span className="section-label mb-1 block">Clé API</span>

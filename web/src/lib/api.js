@@ -73,6 +73,7 @@ export const api = {
   aiSettings: () => request('/settings/ai'),
   saveAiSettings: (patch) => request('/settings/ai', { method: 'PUT', body: patch }),
   testAiKey: (which) => request('/settings/ai/test', { method: 'POST', body: { which } }),
+  listModels: (which) => request('/settings/ai/models', { method: 'POST', body: { which } }),
   // Modules
   modules: () => request('/modules'),
   createModule: (body) => request('/modules', { method: 'POST', body }),

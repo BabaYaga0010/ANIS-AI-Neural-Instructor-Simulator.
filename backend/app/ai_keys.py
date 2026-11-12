@@ -50,3 +50,10 @@ def chat_url(endpoint: str) -> str:
     if ep.endswith("/chat/completions"):
         return ep
     return ep + "/chat/completions"
+
+
+def models_url(endpoint: str) -> str:
+    ep = (endpoint or "").rstrip("/")
+    if ep.endswith("/chat/completions"):
+        ep = ep[: -len("/chat/completions")]
+    return ep + "/models"
