@@ -114,3 +114,12 @@ def test_assemble_digest_is_deterministic():
     assert "Chat t=" in md
 
 
+
+
+def test_teacher_frame_is_self_contained():
+    md = normalize.teacher_frame("BD1", "Big Data", 135, 233)
+    assert "RÉPERTOIRE" not in md  # not a branding
+    assert "TEACHER FRAME" in md
+    assert "Transcription verbatim" in md
+    assert "NE répète pas" in md  # RGPD rule present
+    assert "French" in md or "Français" in md or "français" in md
