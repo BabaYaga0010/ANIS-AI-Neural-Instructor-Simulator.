@@ -4,9 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlmodel import select
 
-from ..db import get_session
+from .. import config
+from ..db import (
+    engine,  # noqa: F401  (used implicitly for chat_fts)
+    get_session,
+)
 from ..deps import current_user
-from ..models import Module, Session, TranscriptSegment, User
+from ..models import ChatLog, LessonNote, Module, Session, TranscriptSegment, User
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -72,6 +76,42 @@ def timeline(session_id: int, user: User = Depends(current_user), db=Depends(get
             out.append({"t_s": sg.start_s, "window": None, "snippet_text": sg.text[:300]})
     return out
 
+
+
+@router.delete("/{session_id}/recording", status_code=204)
+def detach_recording(session_id: int, user: User = Depends(current_user), db=Depends(get_session)):
+    """Unbind BBB recording: wipes derived artifacts (transcript, notes, chat, digest).
+    Keeps the séance itself and any uploaded documents."""
+    s = db.get(Session, session_id)
+    if s is None:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Session not found"}})
+    for t in db.exec(select(TranscriptSegment).where(TranscriptSegment.session_id == session_id)).all():
+        db.delete(t)
+    for n in db.exec(select(LessonNote).where(LessonNote.session_id == session_id)).all():
+        db.delete(n)
+    for c in db.exec(select(ChatLog).where(ChatLog.session_id == session_id)).all():
+        db.delete(c)
+    s.recording_id = None
+    s.duration_s = 0.0
+    s.participants = ""
+    s.date = ""
+    s.share_windows = "[]"
+    s.key_points = "[]"
+    s.homework = "[]"
+    s.qa_log = "[]"
+    s.summary_md = "Fiche détachée — collez un nouvel enregistrement BBB pour générer une fiche."
+    s.summary_preview = ""
+    s.score = 0
+    db.add(s)
+    db.commit()
+    # chat_fts is a raw virtual table — clean directly
+    import sqlite3
+    try:
+        with sqlite3.connect(config.DB_PATH) as con:
+            con.execute("DELETE FROM chat_fts WHERE session_id=?", (session_id,))
+            con.commit()
+    except Exception:
+        pass
 
 
 class SessionIn(BaseModel):

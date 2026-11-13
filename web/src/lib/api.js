@@ -84,6 +84,7 @@ export const api = {
   createSession: ({ module_id, title, date }) => request('/sessions', { method: 'POST', body: { module_id, title, date } }),
   session: (id) => request(`/sessions/${id}`),
   sessionTimeline: (id) => request(`/sessions/${id}/timeline`),
+  detachSessionRecording: (id) => request(`/sessions/${id}/recording`, { method: 'DELETE' }),
   // Ingest / pipeline
   ingest: (bbb_url, force = false, session_id) => request('/ingest', { method: 'POST', body: { bbb_url, force, session_id } }),
   ingestJob: (job_id) => request(`/ingest/${job_id}`),

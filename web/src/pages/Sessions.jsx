@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle, Download, FileDown } from 'lucide-react'
+import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle, Download, FileDown, Unlink } from 'lucide-react'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { api, ApiError } from '../lib/api.js'
@@ -56,6 +57,8 @@ export default function Sessions({ embedded = false, moduleId }) {
   const [ingestion, setIngestion] = useState(null) // {jobId, status, progress, log}
   const termRef = useRef()
   const [reloadKey, setReloadKey] = useState(0)
+  const [confirmDetach, setConfirmDetach] = useState(false)
+  const [detaching, setDetaching] = useState(false)
   const [newForm, setNewForm] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDate, setNewDate] = useState('')
@@ -123,6 +126,22 @@ export default function Sessions({ embedded = false, moduleId }) {
     return () => clearInterval(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ingestion?.jobId, ingestion?.status])
+
+  const detachRecording = async () => {
+    if (!selectedId) return
+    setDetaching(true)
+    try {
+      await api.detachSessionRecording(selectedId)
+      setConfirmDetach(false)
+      setIngestion(null)
+      setBbbUrl('')
+      setReloadKey(k => k + 1)
+    } catch {
+      // keep silent — button stays active so user can retry
+    } finally {
+      setDetaching(false)
+    }
+  }
 
   const reIngest = async () => {
     const rid = detail?.meta?.recording_id
@@ -284,7 +303,10 @@ export default function Sessions({ embedded = false, moduleId }) {
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ok/30 bg-ok/5 px-3 py-2.5 text-[11px] text-ok">
                 <CheckCircle2 size={13} />Lié à un enregistrement
                 <a href={`https://visioconference.supmti.ac.ma/playback/presentation/2.3/${d.meta.recording_id}`} target="_blank" rel="noreferrer" className="underline text-amber truncate max-w-[280px]">{d.meta.recording_id}</a>
-                <button onClick={reIngest} disabled={bbbBusy} className="ml-auto text-[10px] font-semibold text-muted border border-border rounded-lg px-2 py-1 hover:text-text disabled:opacity-40">Ré-ingérer</button>
+                <div className="ml-auto flex items-center gap-2">
+                <button onClick={reIngest} disabled={bbbBusy} className="text-[10px] font-semibold text-muted border border-border rounded-lg px-2 py-1 hover:text-text disabled:opacity-40">Ré-ingérer</button>
+                <button onClick={() => setConfirmDetach(true)} className="text-[10px] font-semibold text-bad border border-bad/30 rounded-lg px-2 py-1 hover:bg-bad/10 transition-colors" title="Détacher l’enregistrement et effacer la fiche"><Unlink size={11} className="inline -mt-0.5 mr-1" />Détacher</button>
+              </div>
               </div>
             ) : ingestion ? (
               <div className="rounded-xl border border-amber/30 bg-amber/5 px-3 py-3 text-[11px]">
@@ -364,6 +386,14 @@ export default function Sessions({ embedded = false, moduleId }) {
             </section>
           )}
         </>
+      )}
+      {confirmDetach && (
+        <ConfirmDialog
+          title="Détacher l’enregistrement ?"
+          message="Le lien BBB et toutes les données dérivées (chat, notes, transcription, écran, fiche Markdown) seront supprimés de cette séance. Vos documents PDF ne seront PAS touchés. Cette action est irréversible sauf re-ingestion."
+          confirmLabel="Détacher" danger={true} busy={detaching}
+          onConfirm={detachRecording} onCancel={() => setConfirmDetach(false)}
+        />
       )}
     </div>
   )
