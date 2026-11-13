@@ -53,7 +53,8 @@ def run_ingest_job(job_id: int):
             transcript = None
             if audio:
                 log(f"transcribing {audio.name} ({pipeline.audio_duration(audio):.0f}s)")
-                transcript = pipeline.transcribe(audio, clean, log)
+                nvcf_key = ai_keys.resolve(db, job.user_id)["vlm"].get("key")
+                transcript = pipeline.transcribe(audio, clean, log, nvcf_key=nvcf_key, language="fr-FR")
             else:
                 log("no audio file found among candidates")
             lesson = {"meta": meta, "language": (transcript or {}).get("language"),

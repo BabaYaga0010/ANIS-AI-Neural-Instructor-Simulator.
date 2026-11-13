@@ -158,30 +158,34 @@ def audio_duration(path: Path) -> float:
         return 0.0
 
 
-def transcribe(audio: Path, clean: Path, log) -> dict | None:
-    """Runs ONLY inside the ingest job. Returns {language, segments} or None."""
+def transcribe(audio: Path, clean: Path, log, nvcf_key: str | None = None, language: str = "fr-FR") -> dict | None:
+    """Runs ONLY inside the ingest job. NVCF first if key provided; else faster-whisper local."""
+    clean.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "0"]
+    cmd += ["-i", str(audio), "-ar", "16000", "-ac", "1", str(clean / "audio_16k.wav")]
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode != 0 or not (clean / "audio_16k.wav").exists():
+        log("ffmpeg audio extraction failed")
+        return None
+    wav = clean / "audio_16k.wav"
+    # NVCF asr — same NVIDIA account as VLM; free developer tier; ~2s per 5 minutes of audio
+    if nvcf_key:
+        try:
+            from .. import asr as asr_mod
+            segs = asr_mod.transcribe_nvcf(wav, nvcf_key, log, language=language)
+            if segs:
+                return {"language": (language or "fr").split("-")[0], "segments": segs}
+            log("NVCF returned nothing — falling back to local Whisper")
+        except Exception as e:
+            log(f"NVCF ASR failed ({e}) — falling back to local Whisper")
     try:
         from faster_whisper import WhisperModel
     except Exception:
         log("faster-whisper not installed — transcription skipped")
         return None
-    model_name = os.environ.get("VT_WHISPER_MODEL", "small")
+    model_name = os.environ.get("VT_WHISPER_MODEL", "tiny")
     log(f"Whisper model: {model_name}")
     model = WhisperModel(model_name, device="cpu", compute_type="int8")
-    max_min = float(os.environ.get("VT_INGEST_MAX_MINUTES", "0") or 0)
-    # Low-memory hosts kill PyAV decoding a 2h42 WebM (3+ GB RSS). Pre-extract WAV with
-    # ffmpeg (streaming, tiny memory), then Whisper on the WAV.
-    wav = clean / "audio_16k.wav"
-    clean.mkdir(parents=True, exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "0"]
-    if max_min > 0:
-        cmd += ["-t", str(int(max_min * 60))]
-        log(f"VT_INGEST_MAX_MINUTES={max_min} — extracting only the first {max_min} min")
-    cmd += ["-i", str(audio), "-ar", "16000", "-ac", "1", str(wav)]
-    r = subprocess.run(cmd, capture_output=True)
-    if r.returncode != 0 or not wav.exists():
-        log("ffmpeg audio extraction failed")
-        return None
     lang = os.environ.get("VT_LANGUAGE", "fr")  # French by default for SupMTI
     kwargs = dict(language=lang or None, vad_filter=True, beam_size=5, initial_prompt="Cours SupMTI — cours en français, vocabulaire réseau Linux.")
     segments, info = model.transcribe(str(wav), **kwargs)
