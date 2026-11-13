@@ -167,12 +167,19 @@ def assemble_digest(session: dict[str, Any], chat: list[dict],
         lines.append("- (aucune question détectée en cours)")
 
     # Screen / VLM
+    synced = sync_timeline(keyframes, transcript_segments)
     if keyframes:
         lines.append("\n## Démonstration (écran)")
         for k in keyframes:
             mm, ss = divmod(int(k.get("t_s", 0)), 60)
             body = k.get("body") or k.get("note") or "(écran)"
             lines.append(f"- t={mm}:{ss:02d} — {body}")
+    # Sync: keyframe screen notes paired with concurrent professor speech
+    if synced:
+        lines.append("\n## Synchronisé — ce qu'elle montrait ET ce qu'elle disait")
+        for t, screen, prof in synced:
+            lines.append(f"{screen}")
+            lines.append(f"  → {prof[:300]}")
 
     if homework:
         lines.append("\n## Devoirs")
@@ -252,6 +259,30 @@ def _llm_resume_points(evidence: str, llm_cfg: dict) -> tuple[list[str], list[st
             msg = msg.replace(llm_cfg["key"], "***")
         return None
 
+
+def sync_timeline(keyframes: list[dict] | None, transcript_segments: list[dict] | None) -> list[tuple[float, str, str]]:
+    """Pair each VLM keyframe with the transcript segment active at that moment.
+    Returns [(t_s, screen_body, prof_body), ...]. Empty silently if either side missing."""
+    if not keyframes or not transcript_segments:
+        return []
+    segs = sorted(transcript_segments, key=lambda s: s.get("start", 0))
+    pairs = []
+    for k in keyframes:
+        t = float(k.get("t_s", 0) or 0)
+        # active segment = last segment that started at or before t; else nearest
+        active = None
+        for s_ in segs:
+            if s_.get("start", 0) <= t <= s_.get("end", s_.get("start", 0) + 1):
+                active = s_
+                break
+        if active is None and segs:
+            active = min(segs, key=lambda s_: abs(s_.get("start", 0) - t))
+        mm, ss = divmod(int(t), 60)
+        ts = f"t={mm}:{ss:02d}"
+        body_vlm = k.get("body") or k.get("note") or "(écran)"
+        body_prof = (active.get("text") or "").strip() if active else "(silence)"
+        pairs.append((t, f"[{ts} screen] {body_vlm}", f"[{ts} prof] {body_prof}"))
+    return pairs
 
 def build_full_digest(session_fields: dict, chat: list[dict],
                       notes: list[dict] | None = None,
