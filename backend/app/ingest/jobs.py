@@ -133,12 +133,13 @@ def run_ingest_job(job_id: int):
                            "sender_role": c.sender_role, "message": c.message} for c in chat_rows]
             fields = {"id": sess.id, "title": sess.title,
                       "module_code": "", "module_title": "",
-                      "teacher_name": sess.title, "date": sess.date,
+                      "teacher_name": "", "date": (sess.date or "")[:10],
                       "duration_s": sess.duration_s, "participants": sess.participants,
                       "homework": sess.homework}
             mod = db.get(Module, sess.module_id)
             fields["module_code"] = mod.code if mod else ""
             fields["module_title"] = mod.name if mod else ""
+            fields["teacher_name"] = mod.professor if (mod and mod.professor) else ""
             cfg = ai_keys.resolve(db, job.user_id)["assistant"]
             digest_md = normalize.build_full_digest(fields, chat_lines, notes, [], cfg)
             sess.summary_md = digest_md
