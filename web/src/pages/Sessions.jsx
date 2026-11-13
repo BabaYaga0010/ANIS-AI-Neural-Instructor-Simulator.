@@ -308,13 +308,23 @@ export default function Sessions({ embedded = false, moduleId }) {
             <section className="mt-4">
               <div className="section-label mb-1.5 flex items-center gap-1.5 flex-wrap">
                 <FileDown size={11} className="text-amber" />Fiche de la séance — Markdown
-                <button onClick={() => downloadMd(meta.title || sel?.title, d.summary_md)}
-                  className="ml-auto flex items-center gap-1.5 text-[11px] font-semibold text-[#000] bg-amber rounded-lg px-3 py-1.5 hover:brightness-110 transition-colors"
-                  title="Télécharger le fichier .md">
-                  <Download size={12} />Télécharger .md
-                </button>
+                {meta.recording_id ? (
+                  <button onClick={() => downloadMd(meta.title || sel?.title, d.summary_md)}
+                    className="ml-auto flex items-center gap-1.5 text-[11px] font-semibold text-[#000] bg-amber rounded-lg px-3 py-1.5 hover:brightness-110 transition-colors"
+                    title="Télécharger le fichier .md">
+                    <Download size={12} />Télécharger .md
+                  </button>
+                ) : (
+                  <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-semibold text-muted border border-border rounded-lg px-3 py-1.5 select-none" title="Disponible une fois l’extraction terminée">
+                    <Link2 size={11} />Indisponible
+                  </span>
+                )}
               </div>
-              <pre className="bg-base border border-border rounded-xl p-3 text-[11px] text-text/85 whitespace-pre-wrap font-mono overflow-x-auto max-h-[420px] overflow-y-auto">{d.summary_md}</pre>
+              {meta.recording_id ? (
+                <pre className="bg-base border border-border rounded-xl p-3 text-[11px] text-text/85 whitespace-pre-wrap font-mono overflow-x-auto max-h-[420px] overflow-y-auto">{d.summary_md}</pre>
+              ) : (
+                <p className="text-[11px] text-muted italic border border-dashed border-border rounded-xl p-3">Aucune fiche pour l’instant — la fiche sera générée automatiquement à la fin de l’extraction BBB.</p>
+              )}
             </section>
           )}
 
