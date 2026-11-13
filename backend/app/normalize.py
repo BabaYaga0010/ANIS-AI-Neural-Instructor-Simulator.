@@ -101,7 +101,8 @@ def verify_claim(claim: str, evidence: list[str]) -> bool:
 
 def assemble_digest(session: dict[str, Any], chat: list[dict],
                     keyframes: list[dict] | None = None,
-                    homework: list[str] | None = None) -> str:
+                    homework: list[str] | None = None,
+                    transcript_segments: list[dict] | None = None) -> str:
     keyframes = keyframes or []
     homework = homework or []
     lines: list[str] = []
@@ -178,6 +179,12 @@ def assemble_digest(session: dict[str, Any], chat: list[dict],
         for h in homework:
             lines.append(f"- {h}")
 
+    if transcript_segments:
+        lines.append("\n## Transcription verbatim (prof du cours)")
+        for seg in transcript_segments:
+            mm, ss = divmod(int(seg.get("start", 0)), 60)
+            lines.append(f"[{mm}:{ss:02d}] {seg.get('text','').strip()}")
+
     # Sources — mandatory footer
     lines.append("\n## Sources")
     src = []
@@ -249,13 +256,14 @@ def _llm_resume_points(evidence: str, llm_cfg: dict) -> tuple[list[str], list[st
 def build_full_digest(session_fields: dict, chat: list[dict],
                       notes: list[dict] | None = None,
                       homework: list[str] | None = None,
-                      llm_cfg: dict | None = None) -> str:
+                      llm_cfg: dict | None = None,
+                      transcript_segments: list[dict] | None = None) -> str:
     """Full Bring & Turn digest. Deterministic sections always run;
     Résumé/Points clés via constrained LLM only when cfg has a key."""
     notes = notes or []
     homework = homework or []
 
-    md_meta = assemble_digest(session_fields, chat, notes, homework)
+    md_meta = assemble_digest(session_fields, chat, notes, homework, transcript_segments)
 
     # Evidence bag for verification (everything visible to the LLM)
     evidence_lines = []

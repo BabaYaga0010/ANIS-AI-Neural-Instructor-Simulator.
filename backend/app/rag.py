@@ -239,7 +239,7 @@ def close_sessions(db, question: str, module_id: int | None, session_id: int | N
     return out
 
 
-def seance_digest_md(db, session_id: int, max_chars: int = 2600):
+def seance_digest_md(db, session_id: int, max_chars: int = 8000):
     """Compact, authoritative digest of one séance for prompt injection (~1200 tokens)."""
     s = db.get(Session, session_id)
     if s is None:

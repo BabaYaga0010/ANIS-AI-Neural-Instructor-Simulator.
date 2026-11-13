@@ -142,7 +142,7 @@ def run_ingest_job(job_id: int):
             fields["module_title"] = mod.name if mod else ""
             fields["teacher_name"] = mod.professor if (mod and mod.professor) else ""
             cfg = ai_keys.resolve(db, job.user_id)["assistant"]
-            digest_md = normalize.build_full_digest(fields, chat_lines, notes, [], cfg)
+            digest_md = normalize.build_full_digest(fields, chat_lines, notes, [], cfg, transcript_segments=(transcript or {}).get('segments', []))
             sess.summary_md = digest_md
             db.add(sess)
             db.commit()
