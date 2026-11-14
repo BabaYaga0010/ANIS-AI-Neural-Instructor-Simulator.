@@ -1,8 +1,7 @@
 // Theme system — local-only (no backend). Accent stays server-persisted; theme lives in localStorage.
 export const THEMES = [
-  { id: 'black',  name: 'Studio Noir',  desc: 'Le défaut — charbon & ambre',                   swatch: ['#050505', '#0d0d0d', '#EBA055'] },
-  { id: 'github', name: 'GitHub Noir',  desc: 'GitHub Dark — le standard du dev',              swatch: ['#0D1117', '#161B22', '#EBA055'] },
-  { id: 'argent', name: 'Argent',       desc: 'Fond clair — papier propre',                    swatch: ['#FAFAFA', '#FFFFFF', '#141414'] },
+  { id: 'black', name: 'Noir',  desc: 'Le défaut — charbon & ambre',              swatch: ['#050505', '#0D0D0D', '#EBA055'] },
+  { id: 'white', name: 'Blanc', desc: 'Inversé — fond clair, encre foncée',       swatch: ['#FAFAFA', '#FFFFFF', '#141414'] },
 ]
 export const applyTheme = (id) => {
   if (id === 'black') delete document.documentElement.dataset.theme

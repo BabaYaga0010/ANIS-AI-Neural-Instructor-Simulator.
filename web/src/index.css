@@ -5,13 +5,13 @@
 /* ============ Theme system — Studio Black (default) ============ */
 :root {
   --accent: #F2B880; --accent-rgb: 242 184 128;
-  --base:  79 78 78;   /* #4F4E4E — requested grey */
-  --panel: 88 87 87;   /* #585757 — cards lift off the grey */
-  --sidebar: 68 67 67; /* #444343 — recessed left pane */
-  --panel2: 97 96 96;  /* #616060 */
-  --border: 111 110 110;/* #6F6E6E — visible on grey */
-  --text:  245 245 245;/* #F5F5F5 (8.5:1 on #4F4E4E) */
-  --muted: 210 210 210;/* #D2D2D2 — brighter so labels stay readable */
+  --base:  5 5 5;      /* #050505 */
+  --panel: 13 13 13;   /* #0D0D0D */
+  --sidebar: 9 9 9;    /* #090909 — recessed */
+  --panel2: 17 17 17;  /* #111111 */
+  --border: 30 30 30;  /* #1E1E1E */
+  --text:  245 245 245;/* #F5F5F5 */
+  --muted: 138 138 138;/* #8A8A8A */
   --ok: 52 211 153; --warn: 251 191 36; --bad: 248 113 113; --info: 96 165 250;
   /* brand mark — on dark: peach bubble / black bars (brand sheet, main panel) */
   --vt-bubble: #EBA055; --vt-bars: #0C0C0E;
@@ -19,30 +19,7 @@
   --vignette-strength: rgba(0,0,0,.42);
   --grain-opacity: .05;
 }
-[data-theme="blanc"] {
-  --base: 247 245 240; --panel: 255 255 255; --panel2: 237 234 227; --border: 227 224 216;
-  --text: 26 26 26;    --muted: 110 110 110;
-  --ok: 5 150 105; --warn: 217 119 6; --bad: 220 38 38; --info: 37 99 235;
-  /* on light: ink bubble / peach bars (brand sheet, cream card) */
-  --vt-bubble: #141414; --vt-bars: #EBA055;
-  --vignette-strength: rgba(60,50,30,.10);
-  --grain-opacity: .035;
-}
-[data-theme="github"] {
-  /* GitHub Dark — proven community palette */
-  --base: 13 17 23;   /* #0D1117 */
-  --panel: 22 27 34;  /* #161B22 */
-  --sidebar: 1 4 9;   /* #010409 — GitHub's own sidebar */
-  --panel2: 28 33 40; /* #1C2128 */
-  --border: 48 54 61; /* #30363D */
-  --text: 230 237 243;/* #E6EDF3 */
-  --muted: 125 133 144;/* #7D8590 */
-  --ok: 63 185 80; --warn: 210 153 34; --bad: 248 81 73; --info: 88 166 255;
-  --vt-bubble: #EBA055; --vt-bars: #0D1117;
-  --vignette-strength: rgba(1,4,9,.45);
-  --grain-opacity: .05;
-}
-[data-theme="argent"] {
+[data-theme="white"] {
   /* Studio Argent — cool light grey (paper, not cream) */
   --base: 250 250 250; --panel: 255 255 255; --sidebar: 244 244 245; --panel2: 244 244 245; --border: 228 228 231;
   --text: 24 24 27;    --muted: 113 113 122;
