@@ -330,12 +330,12 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
            history: list[dict] | None = None, digest: str | None = None, think: str | None = None):
     """Returns (answer_md, sources, tokens_used, source).
 
-    source: 'profile' | 'env' | 'demo-answer' | 'error'
+    source: 'profile' | 'env' | 'error' | 'not_in_course'
     think: None/"off" | "low" | "medium" | "high"
     """
     if not hits:
         close = close_sessions(db, question, module_id, session_id, 2)
-        return "Pas couvert dans le cours.", close, 0, "demo-answer"
+        return "Pas couvert dans le cours.", close, 0, "not_in_course"
 
     if ai is None:
         ai = ai_keys.resolve(db, profile_id)["assistant"] if profile_id else {
@@ -408,18 +408,9 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
                 merr = merr.replace(key, "***")
             return f"⚠️ Erreur avec le modèle « {ai.get('model')} » : {merr[:300]}", [], 0, "error"
 
-    # Deterministic extractive mock (no key configured only): quote the best matching passage.
-    best = hits[0]
-    snippet = " ".join(best["text"].split())[:600]
-    if best["kind"] == "document":
-        where = f"le document [{best['label']} — {best['detail']}]"
-    else:
-        mm, ss = divmod(int(best["t_s"]), 60)
-        where = f"[Séance t={mm}:{ss:02d}]"
-    answer_md = (f"**demo-answer** — réponse extractive (aucune clé assistant configurée).\n\n"
-                 f"D'après {where} : {snippet}\n\n"
-                 f"Sources : " + ", ".join(c["label"] for c in source_chips(hits)[:3]))
-    return answer_md, source_chips(hits), 0, "demo-answer"
+    # No key configured — honest error, never fake extractive content.
+    return ("⚠️ Aucune clé IA configurée. Ouvre **Réglages → Assistant** pour ajouter ta clé et activer le professeur virtuel.",
+            [], 0, "error")
 
 
 def index_session(db, session_id: int):

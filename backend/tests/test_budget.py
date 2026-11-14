@@ -37,7 +37,7 @@ def test_settings_test_endpoint_also_budget_capped(client):
     assert r.status_code == 429
 
 
-def test_ask_demo_answer_with_sources(client):
+def test_ask_without_key_returns_honest_error(client):
     username = f"ask{uuid.uuid4().hex[:8]}"
     token = signup_verify_login(client, username=username, email=f"{username}@supmti.ac.ma",
                                 password="motdepasse10!")
@@ -46,7 +46,7 @@ def test_ask_demo_answer_with_sources(client):
     assert r.status_code == 200
     body = r.json()
     assert body["tokens_used"] == 0
-    assert body["mode"] == "demo-answer"
-    assert body["source"] == "demo-answer"
-    assert body["sources"], "expected sources"
-    assert "demo-answer" in body["answer_md"]
+    assert body["mode"] == "error"
+    assert body["source"] == "error"
+    assert not body["sources"]
+    assert "Aucune clé IA" in body["answer_md"]

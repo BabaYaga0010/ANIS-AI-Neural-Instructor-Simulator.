@@ -90,7 +90,7 @@ def anki_deck(session_md: str, key_points: list[str]) -> str:
     for q in qa[:30]:
         a = q.strip().rstrip("?").strip()
         if len(a) > 5:
-            out.append(f"{a}\tvoir la séance [Chat t=…] source=digest\tdémo virtuel-teacher=vous")
+            out.append(f"{a}\tvoir la séance [Chat t=…] source=digest\tvirtual-teacher")
     # Section-aware capture: only Résumé + Points clés + Transcription bullets
     sections = {}
     cur = None
@@ -109,7 +109,7 @@ def anki_deck(session_md: str, key_points: list[str]) -> str:
                 continue
             txt = m.group(1).strip()
             if 15 < len(txt) < 220:
-                out.append(f"{txt}\tInfo clé de la séance\tdémo virtuel-teacher=vous")
+                out.append(f"{txt}\tInfo clé de la séance\tvirtual-teacher")
     if not out:
-        out.append("Séance encore vide\tFaites extraire le BBB lien, puis Téléchargez à nouveau la fiche.\tdemo")
+        out.append("Séance encore vide\tFaites extraire le BBB lien, puis Téléchargez à nouveau la fiche.\tvirtual-teacher")
     return "\n".join(out) + "\n"

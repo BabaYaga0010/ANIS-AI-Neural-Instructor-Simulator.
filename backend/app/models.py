@@ -160,6 +160,6 @@ class ChatMessage(SQLModel, table=True):
     role: str  # user | assistant
     content: str = Field(sa_type=Text)
     sources: str = "[]"  # JSON source chips
-    mode: str = ""      # profile | env | demo-answer | memory
+    mode: str = ""      # profile | env | error | not_in_course | memory
     tokens_used: int = 0
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
