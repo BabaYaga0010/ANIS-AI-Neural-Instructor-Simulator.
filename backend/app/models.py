@@ -146,6 +146,7 @@ class ChatSession(SQLModel, table=True):
     title: str = "Nouvelle conversation"
     scope_module_id: Optional[int] = Field(default=None, index=True)
     scope_session_id: Optional[int] = Field(default=None)
+    model_override: str = ""
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_type=UTCDateTime)
 

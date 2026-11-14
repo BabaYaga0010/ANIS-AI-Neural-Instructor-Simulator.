@@ -17,6 +17,7 @@ export default function AiKeyCard({ which, title, desc, icon }) {
   const [models, setModels] = useState([])
   const [modelsBusy, setModelsBusy] = useState(false)
   const [modelsMsg, setModelsMsg] = useState(null)
+  const [customMode, setCustomMode] = useState(false)
   const [msg, setMsg] = useState(null)
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export default function AiKeyCard({ which, title, desc, icon }) {
       if (d?.ok && Array.isArray(d.models) && d.models.length) {
         setModels(d.models)
         setModelsMsg({ kind: 'ok', text: `${d.models.length} modèles trouvés.` })
+        setCustomMode(false)
         if (!model.trim() && d.models.length === 1) setModel(d.models[0])
       } else {
         setModels([])
@@ -130,18 +132,26 @@ export default function AiKeyCard({ which, title, desc, icon }) {
             <span className="section-label mb-1 block">Endpoint URL</span>
             <input value={endpoint} onChange={e => setEndpoint(e.target.value)} placeholder="https://api.example.com/v1" className={inputCls} aria-label={`${title} — endpoint`} autoCapitalize="none" spellCheck={false} />
           </label>
-          <label className="block">
-            <span className="section-label mb-1 flex items-center justify-between gap-2">Modèle
+          <div className="block">
+            <span className="section-label mb-1 flex items-center justify-between gap-2">{which === 'assistant' ? 'Modèle — défaut du Teacher' : 'Modèle'}
               <button type="button" onClick={loadModels} disabled={modelsBusy || (!hasKey && !apiKey.trim())} className="text-[10px] normal-case font-sans text-amber border border-amber/30 rounded-full px-2 py-0.5 hover:bg-amber/10 transition-colors disabled:opacity-40 flex items-center gap-1" title={!hasKey && !apiKey.trim() ? 'Enregistrez une clé d’abord' : 'GET {endpoint}/models'}>
                 {modelsBusy ? <Loader2 size={10} className="animate-spin" /> : null}Charger les modèles
               </button>
             </span>
-            <input value={model} onChange={e => setModel(e.target.value)} placeholder="ex. gpt-4o-mini / qwen2.5-vl-7b" className={inputCls} aria-label={`${title} — modèle`} autoCapitalize="none" spellCheck={false} list={`${which}-models`} />
-            <datalist id={`${which}-models`}>
-              {models.map(m => <option key={m} value={m} />)}
-            </datalist>
+            {/* True dropdown — replaces manual typing once models are loaded */}
+            {customMode || models.length === 0
+              ? <input value={model} onChange={e => setModel(e.target.value)} placeholder="ex. gpt-4o-mini / qwen2.5-vl-7b" className={inputCls} aria-label={`${title} — modèle`} autoCapitalize="none" spellCheck={false} />
+              : (
+                <select value={model} onChange={e => { if (e.target.value === '__custom__') { setCustomMode(true) } else { setModel(e.target.value) } }} className={inputCls + ' cursor-pointer'} aria-label={`${title} — modèle`}>
+                  <option value={model}>{model || '(non renseigné)'}</option>
+                  {models.filter(m => m !== model).map(m => <option key={m} value={m}>{m}</option>)}
+                  <option value="__custom__">✏️ Saisir un autre modèle…</option>
+                </select>
+              )}
+            {customMode && <button type="button" onClick={() => setCustomMode(false)} className="text-[10px] text-amber hover:underline mt-1">← Revenir à la liste</button>}
+            <p className="text-[9px] text-muted mt-1">{which === 'assistant' ? 'Ce modèle est utilisé par défaut pour le Teacher (modifiable par session).' : 'Modèle utilisé pour la lecture d’écrans.'}</p>
             {modelsMsg && <span className={`text-[10px] mt-1 block ${modelsMsg.kind === 'ok' ? 'text-ok' : 'text-bad'}`}>{modelsMsg.text}</span>}
-          </label>
+          </div>
           <label className="block">
             <span className="section-label mb-1 block">Clé API</span>
             <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="collez votre clé…" className={inputCls} aria-label={`${title} — clé API`} autoComplete="new-password" />

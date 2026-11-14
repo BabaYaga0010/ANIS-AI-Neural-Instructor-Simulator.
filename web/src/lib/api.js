@@ -95,9 +95,10 @@ export const api = {
   chatSessions: (moduleId, sessionId) => { const p = []; if (moduleId) p.push(`module_id=${moduleId}`); if (sessionId) p.push(`session_id=${sessionId}`); return request(`/assistant/sessions${p.length ? `?${p.join('&')}` : ''}`) },
   createChatSession: (body) => request('/assistant/sessions', { method: 'POST', body }),
   chatSession: (id) => request(`/assistant/sessions/${id}`),
+  updateChatSession: (id, body) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body }),
   renameChatSession: (id, title) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body: { title } }),
   deleteChatSession: (id) => request(`/assistant/sessions/${id}`, { method: 'DELETE' }),
-  sendChatMessage: (id, question) => request(`/assistant/sessions/${id}/messages`, { method: 'POST', body: { question } }),
+  sendChatMessage: (id, question, model) => request(`/assistant/sessions/${id}/messages`, { method: 'POST', body: model ? { question, model } : { question } }),
   revisionQuiz: ({ session_id, n = 4 }) => request('/revision/quiz', { method: 'POST', body: { session_id, n } }),
   search: ({ q, module_id }) => request(`/search${qs({ q, module_id })}`),
   // Documents

@@ -25,14 +25,17 @@ class SessionIn(BaseModel):
     title: str | None = None
     module_id: int | None = None
     session_id: int | None = None
+    model: str | None = None  # per-conversation AI model override ("" = default from Settings)
 
 
 class RenameIn(BaseModel):
-    title: str
+    title: str | None = None
+    model: str | None = None  # "" clears the override back to Settings default
 
 
 class MessageIn(BaseModel):
     question: str
+    model: str | None = None  # one-off override for THIS message
 
 
 def _owned(db, chat_id: int, user: User) -> ChatSession:
@@ -63,7 +66,8 @@ def _session_out(db, cs: ChatSession, with_preview: bool = True) -> dict:
            "scope_session_id": cs.scope_session_id,
            "scope_label": scope_label,
            "message_count": len(msgs),
-           "created_at": cs.created_at.isoformat(), "updated_at": cs.updated_at.isoformat()}
+           "created_at": cs.created_at.isoformat(), "updated_at": cs.updated_at.isoformat(),
+           "model_override": cs.model_override or ""}
     if with_preview and msgs:
         out["preview"] = " ".join(msgs[-1].content.split())[:120]
     return out
@@ -87,7 +91,8 @@ def create_session(body: SessionIn, user: User = Depends(current_user), db=Depen
     if body.session_id is not None and db.get(Session, body.session_id) is None:
         raise err("not_found", "Séance introuvable", 404)
     cs = ChatSession(profile_id=user.id, title=(body.title or "Nouvelle conversation").strip() or "Nouvelle conversation",
-                     scope_module_id=body.module_id, scope_session_id=body.session_id)
+                     scope_module_id=body.module_id, scope_session_id=body.session_id,
+                     model_override=(body.model or "").strip())
     db.add(cs)
     db.commit()
     db.refresh(cs)
@@ -103,12 +108,20 @@ def get_session_detail(chat_id: int, user: User = Depends(current_user), db=Depe
 
 
 @router.patch("/sessions/{chat_id}")
-def rename_session(chat_id: int, body: RenameIn, user: User = Depends(current_user), db=Depends(get_session)):
+def patch_session(chat_id: int, body: RenameIn, user: User = Depends(current_user), db=Depends(get_session)):
     cs = _owned(db, chat_id, user)
-    title = body.title.strip()
-    if not title:
-        raise err("validation", "Titre vide", 400)
-    cs.title = title[:120]
+    changed = False
+    if body.title is not None:
+        title = body.title.strip()
+        if not title:
+            raise err("validation", "Titre vide", 400)
+        cs.title = title[:120]
+        changed = True
+    if body.model is not None:
+        cs.model_override = body.model.strip()[:160]
+        changed = True
+    if not changed:
+        raise err("validation", "Rien à modifier", 400)
     cs.updated_at = datetime.now(timezone.utc)
     db.add(cs)
     db.commit()
@@ -131,6 +144,8 @@ def post_message(chat_id: int, body: MessageIn, user: User = Depends(rate_limit)
     question = body.question.strip()
     if not question:
         raise err("validation", "Question vide", 400)
+    if body.model is not None:
+        cs.model_override = body.model.strip()[:160]
 
     # memory command works inside any chat session
     if question.lower().startswith("souviens-toi:"):
@@ -152,6 +167,9 @@ def post_message(chat_id: int, body: MessageIn, user: User = Depends(rate_limit)
     scope_module, scope_session = cs.scope_module_id, cs.scope_session_id
     hits = rag.retrieve(db, question, scope_module, scope_session, k=6)
     ai = ai_keys.resolve(db, user.id)["assistant"]
+    if cs.model_override:
+        ai = dict(ai)
+        ai["model"] = cs.model_override
     digest = rag.seance_digest_md(db, scope_session) if scope_session else None
     answer_md, sources, tokens, source = rag.answer(
         question, hits, db, scope_module, scope_session, ai=ai, profile_id=user.id, history=history, digest=digest)

@@ -35,6 +35,10 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const [messages, setMessages] = useState([])
   const [modules, setModules] = useState([])       // standalone scope picker (new sessions)
   const [seances, setSeances] = useState([])       // séances of the chosen module
+  const [modelOverride, setModelOverride] = useState('')        // '' = default from Settings
+  const [modelChoices, setModelChoices] = useState([])
+  const [defaultModel, setDefaultModel] = useState('')
+  const [modelsLoading, setModelsLoading] = useState(false)
   const [newModule, setNewModule] = useState('general')
   const activeModule = newModule !== 'general' ? modules.find(m => String(m.id) === newModule) : null
   const [newSession, setNewSession] = useState('')
@@ -81,6 +85,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     try {
       const d = await api.chatSession(id)
       setCurrentId(id)
+      setModelOverride(d?.session?.model_override || '')
       setSessionsOpen(false)
       setMessages(mapServerMessages(d?.messages || []))
     } catch (err) {
@@ -93,6 +98,9 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     let alive = true
     ;(async () => {
       if (!embedded) api.modules().then(m => { if (alive) setModules(Array.isArray(m) ? m : []) }).catch(() => {})
+      api.aiSettings().then(d => { if (alive) setDefaultModel(d?.assistant?.model || '') }).catch(() => {})
+      setModelsLoading(true)
+      api.listModels('assistant').then(d => { if (alive && d?.ok && Array.isArray(d.models)) setModelChoices(d.models) }).catch(() => {}).finally(() => { if (alive) setModelsLoading(false) })
       const list = await refreshSessions()
       if (alive && list.length > 0) await openSession(list[0].id)
     })()
@@ -100,6 +108,10 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const changeModel = async (v) => {
+    setModelOverride(v)
+    if (currentId) { try { await api.updateChatSession(currentId, { model: v }) } catch {} }
+  }
   const newConversation = () => { setCurrentId(null); setMessages([]); setInput('') }
 
   const ensureSession = async () => {
@@ -107,7 +119,8 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     const body = embedded
       ? (sessionScope ? { module_id: module?.id, session_id: sessionScope } : { module_id: module?.id })
       : (newModule === 'general' ? {} : (newSession ? { module_id: Number(newModule), session_id: Number(newSession) } : { module_id: Number(newModule) }))
-    const cs = await api.createChatSession(body)
+    const payload = modelOverride.trim() ? { ...body, model: modelOverride.trim() } : body
+    const cs = await api.createChatSession(payload)
     setCurrentId(cs.id)
     return cs.id
   }
@@ -120,7 +133,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     setBusy(true)
     try {
       const id = await ensureSession()
-      const res = await api.sendChatMessage(id, text)
+      const res = await api.sendChatMessage(id, text, modelOverride.trim() ? modelOverride.trim() : undefined)
       setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || 'Pas de réponse.', sources: res?.sources || [], mode: res?.mode || '' }])
       if (res?.remaining_budget != null) setBudget(res.remaining_budget)
       refreshSessions()
@@ -243,7 +256,17 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
             {QUICK.map(q => <button key={q} onClick={() => ask(q)} className="text-[10px] text-amber border border-amber/25 rounded-full px-2 py-1 hover:bg-amber/10 transition-colors"><Sparkles size={9} className="inline mr-1" />{q}</button>)}
           </div>
         )}
-        <form onSubmit={e => { e.preventDefault(); ask(input) }} className="flex items-center gap-2 bg-base border border-border rounded-2xl px-3 py-2 focus-within:border-amber/40">
+        {/* AI model picker — defaults follow Settings; override saved per conversation */}
+        <div className="flex items-center gap-2 mb-2 text-[10px] text-muted">
+          <span className="shrink-0">IA</span>
+          <select value={modelOverride} onChange={e => changeModel(e.target.value)} aria-label="Modèle IA de cette conversation" className="min-w-0 flex-1 max-w-[340px] bg-base border border-border rounded-lg px-2 py-1.5 text-[10px] text-text outline-none focus:border-amber/40">
+            <option value="">Défaut (Settings){defaultModel ? ` — ${defaultModel}` : ''}</option>
+            {!modelChoices.includes(modelOverride) && modelOverride && <option value={modelOverride}>{modelOverride} (perso)</option>}
+            {modelChoices.map(m => <option key={m} value={m}>{m}</option>)}
+          </select>
+          {modelsLoading && <Loader2 size={11} className="animate-spin shrink-0" />}
+        </div>
+                <form onSubmit={e => { e.preventDefault(); ask(input) }} className="flex items-center gap-2 bg-base border border-border rounded-2xl px-3 py-2 focus-within:border-amber/40">
           <input value={input} onChange={e => setInput(e.target.value)} placeholder="Posez votre question sur le cours…" className="flex-1 bg-transparent outline-none text-sm text-text placeholder:text-muted" aria-label="Votre question" />
           <button type="submit" disabled={busy || !input.trim()} aria-label="Envoyer" className="w-8 h-8 rounded-xl bg-amber text-[#000000] flex items-center justify-center disabled:opacity-40 hover:brightness-110 transition-colors"><Send size={15} /></button>
         </form>
