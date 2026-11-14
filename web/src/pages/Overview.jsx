@@ -103,7 +103,7 @@ export default function Overview({ go }) {
                 <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
                 {s.key === 'week' && <Sparkline points={weekSpark.length === 7 ? weekSpark : [0,0,0,0,0,0,0]} width={104} height={34} stroke="rgb(var(--accent-rgb))" className="w-[104px]" />}
                 {s.key === 'ing' && <BarChart data={weeklyTrend} height={36} className="w-[128px]" />}
-                {s.key === 'ready' && <ProgressRing size={44} stroke={5} progress={list.length ? readyCount / list.length : 0} sub="prêtes" />}
+                {s.key === 'ready' && <ProgressRing size={40} stroke={5} progress={list.length ? readyCount / list.length : 0} compact />}
               </div>
             )}
           </motion.div>

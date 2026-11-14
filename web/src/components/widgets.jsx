@@ -31,7 +31,7 @@ export function Sparkline({ points, width = 180, height = 44, strokeWidth = 1.6,
 }
 
 /** Circular progress ring that animates its stroke on mount */
-export function ProgressRing({ size = 116, stroke = 6, progress = 0.62, label, sub }) {
+export function ProgressRing({ size = 116, stroke = 6, progress = 0.62, label, sub, compact = false }) {
   const ref = useRef(null)
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -51,8 +51,8 @@ export function ProgressRing({ size = 116, stroke = 6, progress = 0.62, label, s
         <circle ref={ref} cx={size/2} cy={size/2} r={r} stroke="var(--accent)" strokeWidth={stroke} fill="none" strokeLinecap="round" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display font-bold text-lg text-text leading-none tabular-nums">{Math.round(progress * 100)}<span className="text-[11px] text-muted">%</span></span>
-        {sub && <span className="text-[8px] uppercase tracking-[.18em] text-muted mt-1">{sub}</span>}
+        <span className={`font-display font-bold text-text leading-none tabular-nums ${compact ? 'text-[10px]' : 'text-lg'}`}>{Math.round(progress * 100)}<span className={`text-muted ${compact ? 'text-[6px]' : 'text-[11px]'}`}>%</span></span>
+        {!compact && sub && <span className="text-[8px] uppercase tracking-[.18em] text-muted mt-1">{sub}</span>}
       </div>
     </div>
   )
