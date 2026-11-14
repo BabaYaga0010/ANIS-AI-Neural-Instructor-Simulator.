@@ -143,6 +143,39 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                              .order_by(LessonNote.t_s).limit(4)).all():
                 hits.append({"kind": "seance", "session_id": sid, "t_s": float(n.t_s or 0), "text": n.body})
 
+    # Still nothing (e.g. no BBB ingest yet for this module/seance) — give the
+    # model the FIRST PAGE of each in-scope uploaded document so it can at least
+    # see WHAT document is attached and what it covers.
+    if not hits:
+        from . import docindex
+        mod_ids, doc_session_id = docindex.doc_scope(db, session_id, module_id)
+        try:
+            with sqlite3.connect(config.DB_PATH) as con:
+                con.row_factory = sqlite3.Row
+                rows = []
+                if mod_ids is None:
+                    rows = con.execute(
+                        "SELECT * FROM document_fts WHERE page IN (1,2) ORDER BY document_id, page LIMIT 6").fetchall()
+                elif mod_ids:
+                    ph = ",".join("?" * len(mod_ids))
+                    if doc_session_id:
+                        rows = con.execute(
+                            f"SELECT * FROM document_fts WHERE page IN (1,2) "
+                            f"AND (session_id = ? OR (session_id = 0 AND module_id IN ({ph}))) "
+                            f"ORDER BY document_id, page LIMIT 6",
+                            (doc_session_id, *mod_ids)).fetchall()
+                    else:
+                        rows = con.execute(
+                            f"SELECT * FROM document_fts WHERE page IN (1,2) AND module_id IN ({ph}) "
+                            f"ORDER BY document_id, page LIMIT 6",
+                            (*mod_ids,)).fetchall()
+            for r in rows:
+                hits.append({"kind": "document", "document_id": r["document_id"],
+                             "module_id": r["module_id"], "page": int(r["page"] or 1),
+                             "t_s": 0.0, "text": f"[Première page du document {r['document_id']}] {r['text']}"})
+        except sqlite3.OperationalError:
+            pass
+
     # attach session/module labels, dedupe, top-k
     from .models import Document
     out, seen = [], set()
