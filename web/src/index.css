@@ -5,13 +5,13 @@
 /* ============ Theme system — Studio Black (default) ============ */
 :root {
   --accent: #F2B880; --accent-rgb: 242 184 128;
-  --base:  5 5 5;      /* #050505 */
-  --panel: 13 13 13;   /* #0D0D0D */
-  --sidebar: 9 9 9;    /* darker than panel — GitHub/Linear pattern */
-  --panel2: 17 17 17;  /* #111111 */
-  --border: 30 30 30;  /* #1E1E1E */
-  --text:  245 245 245;/* #F5F5F5 */
-  --muted: 138 138 138;/* #8A8A8A */
+  --base:  79 78 78;   /* #4F4E4E — requested grey */
+  --panel: 88 87 87;   /* #585757 — cards lift off the grey */
+  --sidebar: 68 67 67; /* #444343 — recessed left pane */
+  --panel2: 97 96 96;  /* #616060 */
+  --border: 111 110 110;/* #6F6E6E — visible on grey */
+  --text:  245 245 245;/* #F5F5F5 (8.5:1 on #4F4E4E) */
+  --muted: 210 210 210;/* #D2D2D2 — brighter so labels stay readable */
   --ok: 52 211 153; --warn: 251 191 36; --bad: 248 113 113; --info: 96 165 250;
   /* brand mark — on dark: peach bubble / black bars (brand sheet, main panel) */
   --vt-bubble: #EBA055; --vt-bars: #0C0C0E;
@@ -61,7 +61,7 @@ body { background: rgb(var(--base)); color: rgb(var(--text)); font-family: Inter
 .font-display { font-family: 'Sora', Inter, sans-serif; letter-spacing: -0.02em; }
 
 .card { background: rgb(var(--panel)); border: 1px solid rgb(var(--border)); border-radius: 16px; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background .3s ease, border-color .3s ease; }
-.card-hover:hover { transform: translateY(-3px); border-color: rgb(var(--accent-rgb) / .45); box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / .28), 0 14px 44px -14px rgb(var(--accent-rgb) / .30); }
+.card-hover:hover { transform: translateY(-3px); border-color: rgb(var(--accent-rgb) / .45); box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / .28), 0 14px 44px -14px rgba(0,0,0,.45); }
 
 .section-label { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--muted)); font-weight: 600; }
 
