@@ -14,7 +14,7 @@ try {
 } catch {}
 try {
   const theme = localStorage.getItem('vt2-theme') || 'black'
-  if (theme !== 'black') document.documentElement.dataset.theme = theme
+  const valid = ['white']; if (valid.includes(theme)) document.documentElement.dataset.theme = theme; else try { localStorage.removeItem('vt2-theme') } catch {}
 } catch {}
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />)
