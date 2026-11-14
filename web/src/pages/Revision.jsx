@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { ChevronRight, RotateCw, CheckCircle2, XCircle, Sparkles, Trophy, GraduationCap, AlertCircle, FileDown } from 'lucide-react'
+import { ChevronRight, RotateCw, CheckCircle2, XCircle, Sparkles, Trophy, AlertCircle, FileDown } from 'lucide-react'
+import VTMark from '../components/VTMark.jsx'
 import PillGroup from '../components/PillGroup.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -67,7 +68,7 @@ export default function Revision() {
         <div className="card p-6 mt-5">
           {!quiz?.questions && (
             <div className="flex flex-col items-center text-center gap-3 py-4">
-              <GraduationCap size={36} className="text-amber" />
+              <VTMark size={40} />
               <div className="font-display font-semibold text-lg text-text">Générer un quiz depuis une séance</div>
               {error && <div className="flex items-center gap-2 text-[12px] text-bad border border-bad/30 bg-bad/5 rounded-xl px-3 py-2.5"><AlertCircle size={14} />{error}</div>}
               {sessions === null && <div className="text-sm text-muted">Chargement des séances…</div>}
@@ -97,7 +98,7 @@ export default function Revision() {
                 <span className="section-label">Question {qi + 1} / {questions.length}</span>
                 <span className="text-[10px] text-muted">{answers.length} répondue{answers.length > 1 ? 's' : ''}</span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/5 overflow-hidden mb-4"><div className="h-full bg-amber transition-all duration-500" style={{ width: `${(qi / questions.length) * 100}%` }} /></div>
+              <div className="h-1.5 rounded-full bg-text/5 overflow-hidden mb-4"><div className="h-full bg-amber transition-all duration-500" style={{ width: `${(qi / questions.length) * 100}%` }} /></div>
               <h2 className="font-display font-semibold text-lg text-text mb-4">{questions[qi].q}</h2>
               <div className="grid sm:grid-cols-2 gap-2">
                 {(questions[qi].choices || []).map((opt, i) => {

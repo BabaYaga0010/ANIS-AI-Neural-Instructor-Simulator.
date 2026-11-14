@@ -89,7 +89,7 @@ export default function PillGroup({ items, active, onSelect, orientation = 'hori
             </span>
           )}
           {item.count != null && (
-            <span className={`text-[10px] font-semibold tabular-nums rounded-full px-1.5 py-0.5 min-w-[20px] text-center ${active === item.key ? 'bg-amber/20 text-amber' : 'bg-white/5 text-muted'}`}>{item.count}</span>
+            <span className={`text-[10px] font-semibold tabular-nums rounded-full px-1.5 py-0.5 min-w-[20px] text-center ${active === item.key ? 'bg-amber/20 text-amber' : 'bg-text/5 text-muted'}`}>{item.count}</span>
           )}
         </button>
       ))}

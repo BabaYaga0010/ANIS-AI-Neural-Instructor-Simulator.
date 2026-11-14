@@ -3,9 +3,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        base: '#050505', panel: '#0D0D0D', panel2: '#111111', border: '#1E1E1E',
-        text: '#F5F5F5', muted: '#8A8A8A', accent: 'rgb(var(--accent-rgb) / <alpha-value>)', amber: 'rgb(var(--accent-rgb) / <alpha-value>)',
-        ok: '#34D399', warn: '#FBBF24', bad: '#F87171', info: '#60A5FA'
+        base: 'rgb(var(--base) / <alpha-value>)', panel: 'rgb(var(--panel) / <alpha-value>)',
+        panel2: 'rgb(var(--panel2) / <alpha-value>)', border: 'rgb(var(--border) / <alpha-value>)',
+        text: 'rgb(var(--text) / <alpha-value>)', muted: 'rgb(var(--muted) / <alpha-value>)',
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)', amber: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        ok: 'rgb(var(--ok) / <alpha-value>)', warn: 'rgb(var(--warn) / <alpha-value>)',
+        bad: 'rgb(var(--bad) / <alpha-value>)', info: 'rgb(var(--info) / <alpha-value>)'
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

@@ -26,7 +26,7 @@ export default function Sidebar({ route, onNavigate, onOpenPalette, mobileOpen, 
   const content = (
     <aside className="w-[248px] shrink-0 h-full bg-panel border-r border-border flex flex-col py-4 px-3">
       <div className="flex items-center gap-2.5 px-2 mb-4">
-        <VTMark size={36} />
+        <VTMark size={44} />
         <div className="leading-tight">
           <div className="font-display font-bold text-[15px] text-text">Virtual <span className="text-amber">Teacher</span></div>
           <div className="text-[10px] text-muted">SupMTI</div>
@@ -47,7 +47,7 @@ export default function Sidebar({ route, onNavigate, onOpenPalette, mobileOpen, 
               {group.items.map(item => (
                 <button key={item.key} onClick={() => { onNavigate(item.key); onCloseMobile?.() }}
                   aria-current={active === item.key ? 'page' : undefined}
-                  className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm transition-colors ${active === item.key ? 'text-amber bg-amber/10 border border-amber/30' : 'text-muted hover:text-text hover:bg-white/[0.03] border border-transparent'}`}>
+                  className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm transition-colors ${active === item.key ? 'text-amber bg-amber/10 border border-amber/30' : 'text-muted hover:text-text hover:bg-text/5 border border-transparent'}`}>
                   {item.icon}
                   <span className="flex-1 text-left">{item.label}</span>
                   {item.badge && <span className="text-[8px] uppercase tracking-wider border border-border text-muted rounded px-1.5 py-0.5">{item.badge}</span>}

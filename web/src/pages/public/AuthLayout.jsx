@@ -12,7 +12,7 @@ export default function AuthLayout({ children }) {
         <div className="absolute w-[30rem] h-[30rem] rounded-full mix-blend-overlay filter blur-[80px] opacity-20 animate-drift animate-drift-delay" style={{ bottom: '-20%', right: '-15%', background: '#22D3EE' }} />
       </div>
       <a href="/" onClick={(e) => { e.preventDefault(); window.history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')) }} className="relative z-10 flex items-center gap-2.5 mb-6 group">
-        <VTMark size={40} className="group-hover:scale-105 transition-transform duration-300" />
+        <VTMark size={56} className="group-hover:scale-105 transition-transform duration-300" />
         <div className="leading-tight">
           <div className="font-display font-bold text-lg">Virtual <span className="text-amber">Teacher</span></div>
           <div className="text-[8px] font-semibold tracking-[0.32em] text-muted">YOUR CLASS, UNDERSTOOD</div>

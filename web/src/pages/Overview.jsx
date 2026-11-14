@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { CalendarClock, CheckSquare, ArrowRight, Radio, ChevronRight, FileAudio, Inbox, Sparkles } from 'lucide-react'
+import { CalendarClock, CheckSquare, ArrowRight, Radio, ChevronRight, FileAudio, Inbox, Sparkles, BarChart3, List } from 'lucide-react'
 import CountUp from '../components/CountUp.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api.js'
 import { fmtDate, fmtDuration } from '../lib/format.js'
+import { BarChart } from '../components/widgets.jsx'
 
 const item = { hidden: { opacity: 0, y: 14 }, show: i => ({ opacity: 1, y: 0, transition: { delay: i * 0.06, duration: 0.4 } }) }
 const isThisWeek = (d) => { const dt = new Date(d); if (isNaN(dt)) return false; const now = new Date(); const diff = (now - dt) / 86400000; return diff >= 0 && diff < 7 }
@@ -32,8 +33,28 @@ export default function Overview({ go }) {
   const weekCount = list.filter(s => isThisWeek(s.date)).length
   const readyCount = list.filter(s => s.status === 'ready').length
   const latest = [...list].slice(0, 3)
+  const [view, setView] = useState('list') // 'list' (tableau) | 'charts'
   const activeJob = (jobs || []).find(j => j.status === 'running' || j.status === 'queued')
   const firstName = (user?.full_name || '').trim().split(/\s+/)[0] || ''
+
+  // --- charts data (animated SVG bars, same visual language as BarChart) ---
+  const byModule = (() => {
+    const m = new Map()
+    for (const s0 of list) { const k = s0.module_code || '—'; m.set(k, (m.get(k) || 0) + 1) }
+    return [...m.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6)
+  })()
+  const maxModule = Math.max(1, ...byModule.map(d => d.value))
+  const weekBars = (() => {
+    const days = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']
+    const counts = [0,0,0,0,0,0,0]
+    const now = new Date()
+    for (const s0 of list) { const d = new Date(s0.date); if (isNaN(d)) continue; const diff = Math.floor((now - d) / 86400000); if (diff < 0 || diff >= 7) continue; counts[(d.getDay() + 6) % 7] += 1 }
+    return days.map((label, i) => ({ label, value: counts[i] }))
+  })()
+  const statusMix = (() => {
+    const ok = list.filter(s0 => s0.status === 'ready').length
+    return { ready: ok, other: Math.max(0, list.length - ok), total: list.length }
+  })()
 
   return (
     <div className="p-4 md:p-6 max-w-6xl mx-auto">
@@ -106,9 +127,16 @@ export default function Overview({ go }) {
 
         {/* latest summaries / pipeline */}
         <div className="card p-5 lg:col-span-3">
-          <div className="flex items-center justify-between mb-2 gap-2">
+          <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
             <div className="section-label">Derniers résumés</div>
-            <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-lg border border-border p-0.5 bg-base" role="group" aria-label="Mode d'affichage">
+                {[['list', <List key="l" size={12} />, 'Liste'], ['charts', <BarChart3 key="c" size={12} />, 'Graphes']].map(([k, icon, label]) => (
+                  <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[10px] font-semibold transition-colors ${view === k ? 'bg-amber text-[#000000]' : 'text-muted hover:text-text'}`}>{icon}{label}</button>
+                ))}
+              </div>
+              <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
+            </div>
           </div>
           {sessions === null && <div className="text-sm text-muted py-8 text-center">Chargement…</div>}
           {sessions !== null && latest.length === 0 && (
@@ -119,6 +147,48 @@ export default function Overview({ go }) {
             </div>
           )}
           {error && <p className="text-[11px] text-bad mt-2">{error}</p>}
+          {view === 'charts' && (
+            <div className="space-y-5">
+              {/* Séances par module — animated horizontal bars */}
+              <div>
+                <div className="text-[10px] uppercase tracking-[.18em] text-muted mb-1.5">Séances par module</div>
+                <div className="space-y-1.5">
+                  {byModule.length === 0 && <p className="text-[11px] text-muted py-2">Pas encore de données.</p>}
+                  {byModule.map((d, i) => (
+                    <div key={d.label} className="flex items-center gap-2">
+                      <span className="w-14 shrink-0 text-[9px] font-bold text-amber bg-amber/10 border border-amber/25 rounded-md px-1 py-0.5 text-center">{d.label}</span>
+                      <div className="flex-1 h-5 rounded-md bg-base border border-border overflow-hidden">
+                        <div className="h-full rounded-r-md bar-h" style={{ width: `${(d.value / maxModule) * 100}%`, animationDelay: `${i * 120 + 120}ms`, background: 'linear-gradient(90deg, rgb(var(--accent-rgb) / .55), rgb(var(--accent-rgb) / .95))' }} />
+                      </div>
+                      <span className="w-6 text-right text-[11px] font-semibold text-text tabular-nums">{d.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* Activité sur 7 jours — vertical bars (existing BarChart, animated on mount) */}
+              <div>
+                <div className="text-[10px] uppercase tracking-[.18em] text-muted mb-1.5">Activité — 7 derniers jours</div>
+                <BarChart data={weekBars} height={84} />
+              </div>
+              {/* Statuts — donut ring */}
+              {statusMix.total > 0 && (
+                <div>
+                  <div className="text-[10px] uppercase tracking-[.18em] text-muted mb-1.5">Prêtes vs en cours</div>
+                  <div className="flex items-center gap-4">
+                    <svg width="72" height="72" viewBox="0 0 72 72" className="-rotate-90" role="img" aria-label={`${statusMix.ready} prêtes sur ${statusMix.total}`}>
+                      <circle cx="36" cy="36" r="28" stroke="rgb(var(--border))" strokeWidth="9" fill="none" />
+                      <circle className="status-ring" cx="36" cy="36" r="28" stroke="rgb(var(--accent-rgb))" strokeWidth="9" fill="none" strokeLinecap="round" strokeDasharray={`${(statusMix.ready / statusMix.total) * 175.93} 175.93`} />
+                    </svg>
+                    <div className="text-[11px] text-muted leading-5">
+                      <div><span className="text-amber font-bold">{statusMix.ready}</span> prête{statusMix.ready > 1 ? 's' : ''}</div>
+                      <div><span className="text-text font-bold">{statusMix.other}</span> en cours / autres</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {view === 'list' && (
           <ul className="divide-y divide-border">
             {latest.map(s => (
               <li key={s.id}>
@@ -133,6 +203,7 @@ export default function Overview({ go }) {
               </li>
             ))}
           </ul>
+          )}
         </div>
       </div>
     </div>

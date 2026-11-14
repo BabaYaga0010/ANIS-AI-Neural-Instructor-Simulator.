@@ -1,6 +1,6 @@
 // Virtual Teacher — brand mark (speech bubble + audio wave). Source of truth = this file.
 // colors: bubble #EBA055 (deeper peach from brand sheet), bars #0C0C0E on dark sheets.
-export default function VTMark({ size = 96, bubble = '#EBA055', bars = '#0C0C0E', className = '', animated = false }) {
+export default function VTMark({ size = 96, bubble = 'var(--vt-bubble)', bars = 'var(--vt-bars)', className = '', animated = false }) {
   const barCls = (i) => (animated ? `vt-bar vt-bar-${i}` : undefined)
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Virtual Teacher" className={className}>

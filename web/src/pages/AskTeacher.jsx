@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Send, GraduationCap, Sparkles, FileText, Video, MonitorPlay, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
+import { Send, Sparkles, FileText, Video, MonitorPlay, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
+import VTMark from '../components/VTMark.jsx'
 
 const QUICK = ['Résume la dernière séance', 'Quels devoirs sont à rendre ?', 'Explique le point le plus difficile du cours']
 function initialsOf(name) {
@@ -165,7 +166,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
         </div>
       )}
             <div className="flex items-center gap-3 px-4 h-14 border-b border-border bg-base/50">
-        <div className="w-9 h-9 rounded-full bg-amber/15 border border-amber/30 flex items-center justify-center"><GraduationCap size={18} className="text-amber" /></div>
+        <div className="w-9 h-9 rounded-full bg-amber/15 border border-amber/30 flex items-center justify-center"><VTMark size={22} /></div>
         <div className="min-w-0">
           <div className="text-xs font-semibold text-text">{fullScreen ? <>Tea<span className="text-amber">cher</span> <span className="text-amber">· IA</span></> : <>Ask the Teacher <span className="text-amber">· IA</span></>}</div>
           <div className="text-[10px] text-ok flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-ok pulse-dot" />RAG — réponses sourcées{budget != null && <span className="text-muted"> · budget restant : {Math.round(budget).toLocaleString()} tokens</span>}</div>
@@ -187,14 +188,14 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
         {messages.length === 0 && (
           <div className="text-center text-muted text-[12px] pt-8">
-            <GraduationCap size={28} className="mx-auto mb-2 text-amber/60" />
+            <VTMark size={46} className="mx-auto mb-3 opacity-90" />
             Salam{firstName ? ` ${firstName}` : ''} 👋<br />Pose-moi une question sur {module?.name || 'ton cours'} —<br />je réponds uniquement depuis les séances et documents ingérés, avec les sources.
           </div>
         )}
         {messages.map(msg => (
           <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-            <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-white/10' : 'bg-amber/15'}`}>
-              {msg.role === 'user' ? <User size={14} className="text-muted" /> : <GraduationCap size={14} className="text-amber" />}
+            <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-text/10' : 'bg-amber/15'}`}>
+              {msg.role === 'user' ? <User size={14} className="text-muted" /> : <VTMark size={14} />}
             </div>
             <div className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${msg.role === 'user' ? 'bg-amber text-[#000000] rounded-tr-sm' : 'bg-base border border-border text-text rounded-tl-sm'}`}>
               {msg.role === 'user' ? msg.text : <Md text={msg.text} />}
@@ -212,7 +213,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
         ))}
         {busy && (
           <div className="flex gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-amber/15 flex items-center justify-center"><GraduationCap size={14} className="text-amber" /></div>
+            <div className="w-7 h-7 rounded-full bg-amber/15 flex items-center justify-center"><VTMark size={14} /></div>
             <div className="bg-base border border-border rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5" aria-label="L’assistant écrit…">
               {[0, 1, 2].map(i => <span key={i} className="w-1.5 h-1.5 rounded-full bg-muted animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />)}
             </div>

@@ -66,7 +66,7 @@ export default function Onboarding({ go }) {
       <div className="grain-overlay" aria-hidden="true" />
       <div className="relative z-10 w-full max-w-2xl">
         <div className="flex items-center gap-2.5 justify-center mb-6">
-          <VTMark size={26} />
+          <VTMark size={34} />
           <span className="font-display font-bold">Virtual <span className="text-amber">Teacher</span></span>
         </div>
         {/* stepper */}
@@ -93,7 +93,7 @@ export default function Onboarding({ go }) {
               <div className="flex gap-2 flex-wrap" role="group" aria-label="Année">
                 {YEARS.map(y => (
                   <button key={y} onClick={() => setYear(y)} aria-pressed={year === y}
-                    className={`w-12 h-10 rounded-xl border text-sm font-bold transition-all ${year === y ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-white/20 hover:text-text'}`}>{y}</button>
+                    className={`w-12 h-10 rounded-xl border text-sm font-bold transition-all ${year === y ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-border hover:text-text'}`}>{y}</button>
                 ))}
               </div>
 
@@ -102,7 +102,7 @@ export default function Onboarding({ go }) {
               <div className="flex gap-2 flex-wrap" role="group" aria-label="Filière">
                 {FIELDS.map(f => (
                   <button key={f} onClick={() => setField(f)} aria-pressed={field === f}
-                    className={`text-[12px] rounded-full border px-3 py-2 transition-all ${field === f ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-white/20 hover:text-text'}`}>{f}</button>
+                    className={`text-[12px] rounded-full border px-3 py-2 transition-all ${field === f ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-border hover:text-text'}`}>{f}</button>
                 ))}
               </div>
               {field === 'Autre' && (
@@ -118,7 +118,7 @@ export default function Onboarding({ go }) {
                   const on = interestIds.includes(m.id)
                   return (
                     <button key={m.id} onClick={() => toggleId(m.id)} aria-pressed={on} title={m.name}
-                      className={`text-[11px] rounded-full border px-3 py-1.5 transition-all flex items-center gap-1.5 ${on ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-white/20 hover:text-text'}`}>
+                      className={`text-[11px] rounded-full border px-3 py-1.5 transition-all flex items-center gap-1.5 ${on ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-border hover:text-text'}`}>
                       <span className="font-bold">{m.code}</span>
                       <span className="max-w-[10rem] truncate">{m.name}</span>
                       {on && <Check size={11} strokeWidth={3} />}
@@ -134,7 +134,7 @@ export default function Onboarding({ go }) {
                   const on = goals.includes(g)
                   return (
                     <button key={g} onClick={() => toggleGoal(g)} aria-pressed={on}
-                      className={`text-[12px] rounded-xl border px-3 py-2 transition-all flex items-center gap-2 ${on ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-white/20 hover:text-text'}`}>
+                      className={`text-[12px] rounded-xl border px-3 py-2 transition-all flex items-center gap-2 ${on ? 'border-amber/60 bg-amber/15 text-amber' : 'border-border text-muted hover:border-border hover:text-text'}`}>
                       <span className={`w-4 h-4 rounded border flex items-center justify-center ${on ? 'bg-amber border-amber' : 'border-border'}`}>{on && <Check size={11} strokeWidth={3} className="text-[#000]" />}</span>{g}
                     </button>
                   )

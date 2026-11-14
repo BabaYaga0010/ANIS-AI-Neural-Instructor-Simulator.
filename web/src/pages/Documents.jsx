@@ -129,7 +129,7 @@ export default function Documents({ embedded = false, moduleId, onGoSessions }) 
             <div key={g} className="mb-2">
               <div className="section-label px-2 py-1.5 flex items-center gap-1.5">{TYPE_ICON[g]}{TYPE_LABEL[g]}<span className="text-muted/60">· {items.length}</span></div>
               {items.map(d => (
-                <button key={d.id} onClick={() => setSelectedId(d.id)} className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${selected?.id === d.id ? 'border-amber/40 bg-amber/[0.07]' : 'border-transparent hover:bg-white/[0.03]'}`}>
+                <button key={d.id} onClick={() => setSelectedId(d.id)} className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${selected?.id === d.id ? 'border-amber/40 bg-amber/[0.07]' : 'border-transparent hover:bg-text/5'}`}>
                   <FileText size={16} className="text-muted shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[12px] text-text truncate">{d.name || d.filename}</span>

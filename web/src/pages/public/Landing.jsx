@@ -28,7 +28,7 @@ export default function Landing({ go, user }) {
       {/* nav */}
       <header className="relative z-10 flex items-center justify-between px-5 md:px-10 h-16 border-b border-border/60">
         <div className="flex items-center gap-2.5">
-          <VTMark size={36} />
+          <VTMark size={44} />
           <div className="font-display font-bold text-[15px]">Virtual <span className="text-amber">Teacher</span></div>
         </div>
         <div className="flex items-center gap-2">
@@ -79,7 +79,7 @@ export default function Landing({ go, user }) {
             </div>
             <div className="rounded-xl border border-border bg-base p-3 mb-2">
               <div className="section-label mb-1.5">Résumé IA</div>
-              <div className="space-y-1.5"><div className="h-2 rounded bg-white/8 w-11/12" /><div className="h-2 rounded bg-white/8 w-10/12" /><div className="h-2 rounded bg-white/8 w-8/12" /></div>
+              <div className="space-y-1.5"><div className="h-2 rounded bg-text/10 w-11/12" /><div className="h-2 rounded bg-text/10 w-10/12" /><div className="h-2 rounded bg-text/10 w-8/12" /></div>
               <div className="flex gap-1.5 mt-2"><span className="text-[9px] text-info border border-info/30 bg-info/5 rounded-full px-2 py-0.5">RT301 — 1h12</span><span className="text-[9px] text-info border border-info/30 bg-info/5 rounded-full px-2 py-0.5">ospf-ch4.pdf — p.12</span></div>
             </div>
             <div className="rounded-xl border border-amber/25 bg-amber/5 p-3">

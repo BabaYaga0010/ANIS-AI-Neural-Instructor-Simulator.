@@ -29,7 +29,7 @@ export default function VTTransition({ onDone, duration = 2100 }) {
       <div className="absolute bottom-[-40%] right-[-20%] w-[42rem] h-[42rem] rounded-full vt-orb vt-orb-b" />
 
       <div className="relative flex flex-col items-center">
-        <VTMark size={150} animated className="vt-mark-pop drop-shadow-[0_0_42px_rgba(235,160,85,0.35)]" />
+        <VTMark size={190} animated className="vt-mark-pop drop-shadow-[0_0_42px_rgba(235,160,85,0.35)]" />
         <div className="mt-9 font-display font-extrabold text-5xl md:text-6xl leading-none tracking-tight select-none">
           {word('Virtual ', 320, '#F5F3EF')}
           {word('Teacher', 700, '#EBA055')}

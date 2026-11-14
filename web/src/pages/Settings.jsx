@@ -4,12 +4,15 @@ import AiKeyCard, { AiKeysNote } from '../components/AiKeyCard.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { ACCENTS, applyAccent, cacheAccent } from '../lib/accents.js'
+import { THEMES, applyTheme, cacheTheme, loadTheme } from '../lib/theme.js'
+import { Check as CheckIcon, Monitor } from 'lucide-react'
 import { api, ApiError } from '../lib/api.js'
 
 export default function Settings() {
   const toast = useToast()
   const { user, patchUser, logout } = useAuth()
   const [accent, setAccent] = useState(() => ACCENTS.find(a => a.value === user?.accent)?.value || ACCENTS[0].value)
+  const [theme, setTheme] = useState(() => loadTheme())
   const [lang, setLang] = useState(user?.lang || 'fr')
   const [saving, setSaving] = useState(false)
   const [memory, setMemory] = useState('')
@@ -44,6 +47,12 @@ export default function Settings() {
     setAccent(a.value); applyAccent(a); cacheAccent(a)
     await saveMe({ accent: a.value }, `Accent : ${a.name}`)
   }
+  const applyThemeChoice = (id) => {
+    setTheme(id); applyTheme(id); cacheTheme(id)
+    const t = THEMES.find(x => x.id === id)
+    toast(`Thème : ${t?.name || id}`)
+  }
+
   const applyLang = async (l) => {
     setLang(l)
     await saveMe({ lang: l }, l === 'fr' ? 'Langue : Français' : 'Language: English')
@@ -68,10 +77,29 @@ export default function Settings() {
         <div className="flex gap-3 flex-wrap">
           {ACCENTS.map(a => (
             <button key={a.value} onClick={() => applyAccentChoice(a)} disabled={saving} aria-label={`Accent ${a.name}`} aria-pressed={accent === a.value}
-              className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-all ${accent === a.value ? 'border-amber/60 bg-amber/5' : 'border-border hover:border-white/20'}`}
+              className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-all ${accent === a.value ? 'border-amber/60 bg-amber/5' : 'border-border hover:border-border'}`}
               style={accent === a.value ? { boxShadow: `0 0 18px -4px ${a.value}66` } : undefined}>
               <span className="w-10 h-10 rounded-full flex items-center justify-center border border-black/30" style={{ background: a.value }}>{accent === a.value && <Check size={18} strokeWidth={3} className="text-[#050505]" />}</span>
               <span className="text-[10px] text-muted">{a.name}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-3 flex items-center gap-1.5"><Monitor size={12} className="text-amber" />Thème de l’interface</div>
+        <p className="text-[11px] text-muted mb-3">Change le fond de toute l’application — le logo s’adapte automatiquement (bulle corail sur fond sombre, encre sur fond clair). Enregistré sur cet appareil.</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {THEMES.map(t => (
+            <button key={t.id} onClick={() => applyThemeChoice(t.id)} aria-pressed={theme === t.id} aria-label={`Thème ${t.name}`}
+              className={`flex flex-col items-stretch gap-2 p-2.5 rounded-2xl border text-left transition-all ${theme === t.id ? 'border-amber/60 bg-amber/5' : 'border-border hover:border-border'}`}>
+              <span className="h-16 rounded-xl border border-black/20 overflow-hidden flex" aria-hidden="true">
+                <span className="flex-1" style={{ background: t.swatch[0] }} />
+                <span className="flex-1" style={{ background: t.swatch[1], borderLeft: '1px solid rgba(0,0,0,.08)' }} />
+                <span className="w-6" style={{ background: t.swatch[2] }} />
+              </span>
+              <span className="text-[10px] font-semibold text-text flex items-center justify-between gap-1">{t.name}{theme === t.id && <CheckIcon size={12} className="text-amber" strokeWidth={3} />}</span>
+              <span className="text-[9px] text-muted leading-tight">{t.desc}</span>
             </button>
           ))}
         </div>

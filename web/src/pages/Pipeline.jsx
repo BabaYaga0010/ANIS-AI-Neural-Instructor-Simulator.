@@ -127,7 +127,7 @@ export default function Pipeline() {
                 <span className="text-[11px] text-amber tabular-nums font-semibold">{Math.round(progress)}%</span>
               </div>
               <p className="text-[11px] text-muted mb-2 pl-6">Job #{selectedId}{job.status && <> · {statusOf(job)}</>}</p>
-              <div className="h-1.5 rounded-full bg-white/5 overflow-hidden ml-6"><div className={`h-full rounded-full transition-all duration-700 ${st === 'done' ? 'bg-ok' : st === 'error' ? 'bg-bad' : 'bg-amber'}`} style={{ width: `${progress}%` }} /></div>
+              <div className="h-1.5 rounded-full bg-text/5 overflow-hidden ml-6"><div className={`h-full rounded-full transition-all duration-700 ${st === 'done' ? 'bg-ok' : st === 'error' ? 'bg-bad' : 'bg-amber'}`} style={{ width: `${progress}%` }} /></div>
             </div>
             <div className="text-[10px] text-muted px-1">Le journal se rafraîchit toutes les 2 s tant que le job tourne.</div>
           </div>

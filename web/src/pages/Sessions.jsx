@@ -29,7 +29,7 @@ const STATUS = {
   flagged: { label: 'Flagged', cls: 'text-bad border-bad/30 bg-bad/10', icon: <Flag size={11} /> },
   error: { label: 'Error', cls: 'text-bad border-bad/30 bg-bad/10', icon: <Flag size={11} /> },
 }
-const stOf = (s) => STATUS[statusKey(s)] || { label: s || '—', cls: 'text-muted border-border bg-white/5', icon: <Circle size={11} /> }
+const stOf = (s) => STATUS[statusKey(s)] || { label: s || '—', cls: 'text-muted border-border bg-text/5', icon: <Circle size={11} /> }
 
 // minimal safe markdown: paragraphs + **bold**
 function Md({ text }) {
@@ -212,7 +212,7 @@ export default function Sessions({ embedded = false, moduleId }) {
               <motion.button
                 key={s.id} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0, transition: { delay: i * 0.04 } }} exit={{ opacity: 0 }}
                 onClick={() => setSelectedId(s.id)}
-                className={`w-full text-left rounded-xl border px-3 py-2.5 transition-colors ${selectedId === s.id ? 'border-amber/40 bg-amber/[0.07]' : 'border-transparent hover:bg-white/[0.03]'}`}
+                className={`w-full text-left rounded-xl border px-3 py-2.5 transition-colors ${selectedId === s.id ? 'border-amber/40 bg-amber/[0.07]' : 'border-transparent hover:bg-text/5'}`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className={`inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider border rounded-full px-1.5 py-0.5 ${st.cls}`}>{st.icon}{st.label}</span>
