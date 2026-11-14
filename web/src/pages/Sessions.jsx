@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, CircleCheck, Loader, Flag, ClipboardList, Lightbulb, MessagesSquare, MonitorPlay, CheckCircle2, Circle, CalendarX, FileText, Link2, Radio, AlertCircle, Download, FileDown, Unlink } from 'lucide-react'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
-import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { api, ApiError } from '../lib/api.js'
 import { fmtDate, fmtDuration, fmtT } from '../lib/format.js'
@@ -368,8 +367,10 @@ export default function Sessions({ embedded = false, moduleId }) {
           </section>
 
           <section className="mt-4">
-            <div className="section-label mb-1.5 flex items-center gap-1.5"><MessagesSquare size={11} className="text-amber" />Ask about this séance</div>
-            <AskTeacher embedded module={{ id: d.meta?.module_id ?? d.module_id, name: d.meta?.module_code ?? d.module_code ?? '' }} sessionScope={d.meta?.id ?? d.id} />
+            <button onClick={() => { window.history.pushState({}, '', `/teacher?module=${d.meta?.module_id ?? d.module_id}&seance=${d.meta?.id ?? d.id}`); window.dispatchEvent(new PopStateEvent('popstate')) }} className="w-full flex items-center justify-center gap-2 text-[13px] font-semibold text-[#000000] bg-amber rounded-xl py-3.5 hover:brightness-110 transition-colors">
+              <MessagesSquare size={15} />Parler au Teacher de cette séance
+              <span className="text-[11px] text-[#000000]/70 font-normal">(la séance + le module seront pré-chargés)</span>
+            </button>
           </section>
 
           {Array.isArray(d.qa_log) && d.qa_log.length > 0 && (

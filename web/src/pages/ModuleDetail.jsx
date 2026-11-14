@@ -3,7 +3,6 @@ import { CalendarDays, FileText, MessagesSquare, GraduationCap, Pencil, Check, X
 import PillGroup from '../components/PillGroup.jsx'
 import Sessions from './Sessions.jsx'
 import Documents from './Documents.jsx'
-import AskTeacher from './AskTeacher.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import SupportSection from '../components/SupportSection.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -80,7 +79,6 @@ export default function ModuleDetail({ moduleId, go, initialTab = 'sessions', on
           items={[
             { key: 'sessions', label: 'Sessions', icon: <CalendarDays size={14} /> },
             { key: 'documents', label: 'Documents', icon: <FileText size={14} /> },
-            { key: 'ask', label: 'Ask the Teacher', icon: <MessagesSquare size={14} /> },
           ]}
           active={tab}
           onSelect={setTab}
@@ -90,7 +88,11 @@ export default function ModuleDetail({ moduleId, go, initialTab = 'sessions', on
         <div className="mt-4">
           {tab === 'sessions' && <Sessions embedded moduleId={mod.id} />}
           {tab === 'documents' && <Documents embedded moduleId={mod.id} onGoSessions={() => setTab('sessions')} />}
-          {tab === 'ask' && <AskTeacher embedded module={mod} />}
+          <div className="mt-4 flex justify-center">
+            <button onClick={() => { window.history.pushState({}, '', `/teacher?module=${mod.id}`); window.dispatchEvent(new PopStateEvent('popstate')) }} className="flex items-center justify-center gap-2 text-[13px] font-semibold text-[#000000] bg-amber rounded-xl py-3 px-6 hover:brightness-110 transition-colors">
+              <MessagesSquare size={15} />Parler au Teacher
+            </button>
+          </div>
         </div>
       </div>
     </div>
