@@ -20,16 +20,6 @@
   --vignette-strength: rgba(0,0,0,.42);
   --grain-opacity: .05;
 }
-[data-theme="white"] {
-  /* Studio Argent — cool light grey (paper, not cream) */
-  --base: 250 250 250; --panel: 255 255 255; --sidebar: 244 244 245; --panel2: 244 244 245; --border: 228 228 231;
-  --text: 24 24 27;    --muted: 113 113 122;
-  --ok: 5 150 105; --warn: 217 119 6; --bad: 220 38 38; --info: 37 99 235;
-  --vt-bubble: #141414; --vt-bars: #EBA055;
-  --point: 194 65 12; /* deep amber — readable on white */
-  --vignette-strength: rgba(30,30,40,.08);
-  --grain-opacity: .03;
-}
 
 html, body { background: rgb(var(--base)); transition: background .3s ease, color .3s ease; }
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }
