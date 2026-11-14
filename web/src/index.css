@@ -5,19 +5,19 @@
 /* ============ Theme system — Studio Black (default) ============ */
 :root {
   --accent: #F2B880; --accent-rgb: 242 184 128;
-  --base:  5 5 5;      /* #050505 */
-  --panel: 13 13 13;   /* #0D0D0D */
-  --sidebar: 9 9 9;    /* #090909 — recessed */
-  --panel2: 17 17 17;  /* #111111 */
-  --border: 30 30 30;  /* #1E1E1E */
+  --base:  79 78 78;   /* #4F4E4E — requested warm graphite */
+  --panel: 88 87 87;   /* #585757 — card lift */
+  --sidebar: 68 67 67; /* #444343 — recessed left pane */
+  --panel2: 97 96 96;  /* #616060 */
+  --border: 111 110 110;/* #6F6E6E — visible on #4F4E4E */
   --text:  245 245 245;/* #F5F5F5 */
-  --muted: 138 138 138;/* #8A8A8A */
+  --muted: 210 210 210;/* #D2D2D2 */
   --ok: 52 211 153; --warn: 251 191 36; --bad: 248 113 113; --info: 96 165 250;
   /* brand mark — on dark: peach bubble / black bars (brand sheet, main panel) */
   --vt-bubble: #EBA055; --vt-bars: #0C0C0E;
   --vt-stage: #0C0C0E;
   --point: 242 184 128; /* stat-ink: metrics — always readable on noir */
-  --vignette-strength: rgba(0,0,0,.42);
+  --vignette-strength: rgba(0,0,0,.38);
   --grain-opacity: .05;
 }
 

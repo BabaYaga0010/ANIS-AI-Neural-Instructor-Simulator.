@@ -47,7 +47,7 @@ export function ProgressRing({ size = 116, stroke = 6, progress = 0.62, label, s
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size/2} cy={size/2} r={r} stroke="#1E1E1E" strokeWidth={stroke} fill="none" />
+        <circle cx={size/2} cy={size/2} r={r} stroke="rgb(var(--border))" strokeWidth={stroke} fill="none" />
         <circle ref={ref} cx={size/2} cy={size/2} r={r} stroke="var(--accent)" strokeWidth={stroke} fill="none" strokeLinecap="round" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
