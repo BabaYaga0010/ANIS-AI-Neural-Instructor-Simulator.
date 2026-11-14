@@ -16,6 +16,7 @@
   /* brand mark — on dark: peach bubble / black bars (brand sheet, main panel) */
   --vt-bubble: #EBA055; --vt-bars: #0C0C0E;
   --vt-stage: #0C0C0E;
+  --point: 242 184 128; /* stat-ink: metrics — always readable on noir */
   --vignette-strength: rgba(0,0,0,.42);
   --grain-opacity: .05;
 }
@@ -25,6 +26,7 @@
   --text: 24 24 27;    --muted: 113 113 122;
   --ok: 5 150 105; --warn: 217 119 6; --bad: 220 38 38; --info: 37 99 235;
   --vt-bubble: #141414; --vt-bars: #EBA055;
+  --point: 194 65 12; /* deep amber — readable on white */
   --vignette-strength: rgba(30,30,40,.08);
   --grain-opacity: .03;
 }
