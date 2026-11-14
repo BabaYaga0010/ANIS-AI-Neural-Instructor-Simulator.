@@ -35,6 +35,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const [modules, setModules] = useState([])       // standalone scope picker (new sessions)
   const [seances, setSeances] = useState([])       // séances of the chosen module
   const [newModule, setNewModule] = useState('general')
+  const activeModule = newModule !== 'general' ? modules.find(m => String(m.id) === newModule) : null
   const [newSession, setNewSession] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editTitle, setEditTitle] = useState('')
