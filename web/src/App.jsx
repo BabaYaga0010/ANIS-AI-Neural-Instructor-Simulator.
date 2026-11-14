@@ -5,7 +5,7 @@ import { ToastProvider, useToast } from './components/Toast.jsx'
 import { AuthProvider, useAuth } from './lib/auth.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import SoundFlash from './components/SoundFlash.jsx'
-import HologramBackdrop from './components/HologramBackdrop.jsx'
+import CosmosBackdrop from './components/CosmosBackdrop.jsx'
 import TopBar from './components/TopBar.jsx'
 import Intro from './components/Intro.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
@@ -147,7 +147,7 @@ function Shell({ path, go }) {
 
   return (
     <div className="min-h-screen bg-base text-text flex relative">
-      <HologramBackdrop />
+      <CosmosBackdrop />
       <div className="vignette-overlay" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />
       {!introDone && <Intro onDone={() => { sessionStorage.setItem('vt2-intro', 'done'); setIntroDone(true) }} />}
