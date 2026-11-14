@@ -145,11 +145,18 @@ function Shell({ path, go }) {
 
   return (
     <div className="min-h-screen bg-base text-text flex relative">
+      <div className="aurora-layer" aria-hidden="true">
+        <div className="aurora-blob aurora-1" />
+        <div className="aurora-blob aurora-2" />
+        <div className="aurora-blob aurora-3" />
+        <div className="aurora-blob aurora-4" />
+        <div className="aurora-ribbon" />
+      </div>
       <div className="vignette-overlay" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />
       {!introDone && <Intro onDone={() => { sessionStorage.setItem('vt2-intro', 'done'); setIntroDone(true) }} />}
       <Sidebar route={activeKey} onNavigate={(k) => go(`/${k}`)} onOpenPalette={() => setPaletteOpen(true)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative z-[1]">
         <TopBar crumbs={crumbs} onMenu={() => setMobileOpen(true)} />
         <main className="flex-1">
           <AnimatePresence mode="wait">
