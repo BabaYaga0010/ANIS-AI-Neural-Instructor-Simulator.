@@ -2,8 +2,6 @@
 
 **SupMTI's AI study assistant, grounded exclusively in what was actually taught in your cours.**
 
-![CI](https://github.com/BabaYaga0010/virtual-teacher-app/actions/workflows/ci.yml/badge.svg)
-
 Virtual Teacher ingests a BigBlueButton course recording (chat + audio + screen) and builds a single Markdown **séance digest** that fuses everything the professor said and did — then a **Virtual Teacher** (your professor's "version virtuelle", extracted from the recording, not a generic chatbot) answers student questions strictly from it, with citations to séance timestamps, documents and screens.
 
 ## Architecture
@@ -38,8 +36,6 @@ cd backend && .venv/bin/pytest -q && .venv/bin/ruff check app
 cd web && npm run build
 ```
 
-CI runs both on every push to `master` and on every PR — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
-
 ## Contributing
 
 Contributions are welcome. Please:
@@ -47,7 +43,7 @@ Contributions are welcome. Please:
 1. **Never commit secrets** (`.env`, API keys, student data). `.gitignore` already excludes `backend/.env` and `backend/data/`.
 2. **Keep answers grounded**: any Virtual Teacher "improvement" must not let the model answer beyond course content.
 3. Add or update tests for backend changes (`pytest`), and keep `npm run build` green.
-4. Open a PR against `master` — CI must pass.
+4. Open a PR against `master` — please keep `pytest` and `npm run build` green.
 
 ## Disclaimer
 
