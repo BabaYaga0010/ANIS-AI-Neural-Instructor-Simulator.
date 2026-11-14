@@ -150,7 +150,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const current = sessions.find(s => s.id === currentId) || null
 
   const chat = (
-    <div className={`card flex flex-col overflow-hidden ${fullScreen ? 'h-full' : 'h-[560px] lg:h-[640px]'}`}>
+    <div className={`flex flex-col overflow-hidden h-full ${fullScreen ? 'border-0 border-l border-border bg-card/60' : 'card h-[560px] lg:h-[640px]'}`}>
       {fullScreen && activeModule && (
         <div className="flex items-center gap-3 px-4 py-2 border-b border-amber/30 bg-amber/[0.06]">
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber to-amber-strong flex items-center justify-center text-[#000000] text-xs font-bold shrink-0">{initialsOf(activeModule.professor)}</div>
@@ -326,7 +326,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   return (
     <>
       {fullScreen ? (
-        <div className="h-[calc(100vh-4.5rem)] min-h-[520px] max-w-5xl mx-auto p-3 md:p-5 flex flex-col">
+        <div className="h-[calc(100vh-4.5rem)] min-h-[520px] w-full flex flex-col">
           <div className="relative flex-1 min-h-0">
             {chat}
             {drawer}

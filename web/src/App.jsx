@@ -131,7 +131,7 @@ function Shell({ path, go }) {
       case '/sessions': page = <Sessions />; break
       case '/documents': page = <Documents />; break
       case '/ask': page = <AskTeacher />; break
-      case '/teacher': page = <AskTeacher variant="teacher" />; break
+      case '/teacher': page = <AskTeacher variant="teacher" fullScreen />; break
       case '/revision': page = <Revision />; break
       case '/pipeline': page = <Pipeline />; break
       case '/settings': page = <SettingsPage />; break
