@@ -96,10 +96,10 @@ export default function Overview({ go }) {
           <motion.div custom={i} variants={item} initial="hidden" animate="show" key={s.key} className="card card-hover p-4">
             <div className="flex items-center justify-between text-muted mb-2"><span className="section-label !text-muted">{s.label}</span>{s.icon}</div>
             {view === 'list' ? (
-              <div className="font-display font-extrabold text-3xl text-point tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
+              <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
             ) : (
               <div className="flex items-end justify-between gap-2 pt-1">
-                <div className="font-display font-extrabold text-3xl text-point tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
+                <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
                 {s.key === 'week' && <Sparkline points={weekSpark.length === 7 ? weekSpark : [0,0,0,0,0,0,0]} width={104} height={34} stroke="rgb(var(--accent-rgb))" className="w-[104px]" />}
                 {s.key === 'ing' && <BarChart data={weeklyTrend} height={36} className="w-[128px]" />}
                 {s.key === 'ready' && <ProgressRing size={40} stroke={5} progress={list.length ? readyCount / list.length : 0} compact />}
@@ -233,7 +233,7 @@ export default function Overview({ go }) {
                     <span className="block text-[13px] text-text truncate group-hover:text-amber transition-colors">{s.title || 'Séance'}</span>
                     <span className="block text-[10px] text-muted">{fmtDate(s.date)}{s.duration_s != null && <> · {fmtDuration(s.duration_s)}</>}{s.status && <> · {s.status}</>}</span>
                   </span>
-                  {s.score != null && <span className="text-[10px] text-muted">score <span className="text-point font-semibold">{s.score}</span></span>}
+                  {s.score != null && <span className="text-[10px] text-muted">score <span className="text-amber font-semibold">{s.score}</span></span>}
                 </button>
               </li>
             ))}
