@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Send, GraduationCap, Sparkles, FileText, Video, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
+import { Send, GraduationCap, Sparkles, FileText, Video, MonitorPlay, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
