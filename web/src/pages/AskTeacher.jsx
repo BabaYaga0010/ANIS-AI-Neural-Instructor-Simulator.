@@ -289,9 +289,21 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
             {newModule !== 'general' && (
               <select value={newSession} onChange={e => setNewSession(e.target.value)} aria-label="Séance" className="flex-1 min-w-0 bg-base border border-amber/30 rounded-xl px-3 py-2 text-[12px] text-text outline-none focus:border-amber/40">
                 <option value="">Séance : tout le module</option>
-                {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
+                {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.has_bbb === false ? '⚠ ' : ''}{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
               </select>
             )}
+            {newSession && (() => {
+              const sc = seances.find(x => x.id === Number(newSession))
+              if (sc && sc.has_bbb === false) {
+                return (
+                  <div className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/[0.08] px-3 py-2 mb-1.5 text-[10px] text-warn leading-4">
+                    <span className="font-bold">!</span>
+                    <span><span className="font-semibold">« {sc.title} » n'a pas encore de contenu BBB.</span> Le Teacher répondra à partir des documents déposés, sans connaître le cours. Déposez le lien BBB d'abord pour activer les réponses de la séance.</span>
+                  </div>
+                )
+              }
+              return null
+            })()}
           </div>
         )}
         {fullScreen && messages.length > 0 && current && (
@@ -350,7 +362,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
           <span className="section-label mb-1 block">Séance</span>
           <select value={newSession} onChange={e => setNewSession(e.target.value)} className="w-full bg-base border border-border rounded-xl px-2.5 py-2 text-[12px] text-text outline-none">
             <option value="">Tout le module</option>
-            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
+            {seances.map(sc => <option key={sc.id} value={sc.id}>{sc.has_bbb === false ? '⚠ ' : ''}{sc.title}{sc.date ? ` · ${sc.date}` : ''}</option>)}
           </select>
         </label>
       )}

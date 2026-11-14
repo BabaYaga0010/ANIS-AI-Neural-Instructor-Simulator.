@@ -20,7 +20,8 @@ def session_item(db, s: Session):
     return {"id": s.id, "module_id": s.module_id, "module_code": mod.code if mod else None,
             "title": s.title, "date": s.date, "duration_s": s.duration_s,
             "participants": s.participants, "status": s.status, "language": s.language,
-            "summary_preview": s.summary_preview, "score": s.score}
+            "summary_preview": s.summary_preview, "score": s.score,
+            "has_bbb": bool((s.duration_s or 0) > 0)}
 
 
 @router.get("")
