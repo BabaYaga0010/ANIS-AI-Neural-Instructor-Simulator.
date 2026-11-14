@@ -75,3 +75,52 @@ body { background: #050505; color: #F5F5F5; font-family: Inter, system-ui, sans-
 }
 
 button:focus-visible, a:focus-visible, [role="tab"]:focus-visible { outline: 2px solid rgb(var(--accent-rgb) / .8); outline-offset: 2px; }
+
+/* ============ Virtual Teacher — brand transition & mark ============ */
+.vt-stage { opacity: 0; animation: vtStageIn .35s ease forwards; }
+@keyframes vtStageIn { to { opacity: 1; } }
+.vt-stage-out { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+
+.vt-orb { position: absolute; filter: blur(90px); opacity: .22; animation: vtOrbDrift 7s ease-in-out infinite alternate; border-radius: 9999px; }
+.vt-orb-a { background: radial-gradient(circle, #EBA055 0%, transparent 70%); }
+.vt-orb-b { background: radial-gradient(circle, #22D3EE 0%, transparent 70%); animation-delay: -3.5s; opacity: .10; }
+@keyframes vtOrbDrift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(6%, -8%, 0) scale(1.15); } }
+.vt-glow { background: radial-gradient(ellipse at 50% 42%, rgba(235,160,85,.16) 0%, transparent 55%); }
+
+.vt-mark-pop { opacity: 0; animation: vtMarkPop .7s cubic-bezier(.34,1.56,.64,1) .12s forwards; transform-origin: 50% 58%; }
+@keyframes vtMarkPop {
+  0%   { opacity: 0; transform: scale(.4) rotate(-14deg); }
+  60%  { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.vt-bubble { transform-origin: 50% 60%; animation: vtBubbleBreathe 2.1s ease-in-out 1s infinite; }
+@keyframes vtBubbleBreathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+.vt-tail { transform-origin: 32% 90%; animation: vtBubbleBreathe 2.1s ease-in-out 1s infinite; }
+
+/* equalizer bars — staggered pulse, transform-origin bottom */
+.vt-bar { transform-origin: 50% 100%; animation: vtBarPulse 1.05s ease-in-out infinite; }
+.vt-bar-1 { animation-delay: .0s; }
+.vt-bar-2 { animation-delay: .14s; animation-duration: .95s; }
+.vt-bar-3 { animation-delay: .28s; }
+.vt-bar-4 { animation-delay: .42s; animation-duration: 1.15s; }
+.vt-bar-5 { animation-delay: .55s; animation-duration: .9s; }
+@keyframes vtBarPulse {
+  0%,100% { transform: scaleY(1); opacity: 1; }
+  35%     { transform: scaleY(.38); opacity: .8; }
+  65%     { transform: scaleY(1.22); opacity: 1; }
+}
+
+/* wordmark letter stagger */
+.vt-letter { display: inline-block; opacity: 0; transform: translateY(.45em); filter: blur(6px); animation: vtLetterIn .5s cubic-bezier(.2,.9,.3,1.2) forwards; }
+@keyframes vtLetterIn { to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+
+.vt-tagline { opacity: 0; animation: vtTaglineIn .8s ease 1.05s forwards; }
+@keyframes vtTaglineIn { from { opacity: 0; letter-spacing: .2em; } to { opacity: 1; letter-spacing: .42em; } }
+
+/* single scanline sweep across the lockup */
+.vt-scan { position: absolute; left: 0; right: 0; height: 90px; background: linear-gradient(to bottom, transparent, rgba(245,243,239,.06) 40%, rgba(245,243,239,.16) 50%, rgba(245,243,239,.06) 60%, transparent); top: -90px; animation: vtScan 1.5s ease-in-out .35s 1 forwards; pointer-events: none; }
+@keyframes vtScan { to { transform: translateY(120vh); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-stage, .vt-mark-pop, .vt-bar, .vt-letter, .vt-tagline, .vt-scan, .vt-bubble, .vt-tail, .vt-orb { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; }
+}

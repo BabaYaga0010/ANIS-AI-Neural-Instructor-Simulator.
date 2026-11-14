@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { AtSign, Lock, ArrowRight, AlertCircle } from 'lucide-react'
 import AuthLayout from './AuthLayout.jsx'
+import VTTransition from '../../components/VTTransition.jsx'
 import { useAuth } from '../../lib/auth.jsx'
 import { ApiError } from '../../lib/api.js'
 
@@ -13,19 +14,24 @@ export default function Login({ go }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [showTransition, setShowTransition] = useState(false)
+  const [dest, setDest] = useState('/overview')
 
   const submit = async (e) => {
     e.preventDefault()
     setError(null); setBusy(true)
     try {
       const u = await login(username.trim(), password)
-      window.location.assign(u?.onboarded ? '/overview' : '/onboarding')
+      setDest(u?.onboarded ? '/overview' : '/onboarding')
+      setShowTransition(true) // cinematic hand-off: bubble + bars + wordmark → then navigate
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Connexion impossible.')
     } finally {
       setBusy(false)
     }
   }
+
+  if (showTransition) return <VTTransition onDone={() => window.location.assign(dest)} duration={2100} />
 
   return (
     <AuthLayout>

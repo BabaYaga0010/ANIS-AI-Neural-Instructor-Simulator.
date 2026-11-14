@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { GraduationCap, ArrowRight, Radio, FileText, Sparkles, MessagesSquare, ShieldCheck, MonitorPlay, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, Radio, FileText, Sparkles, MessagesSquare, ShieldCheck, MonitorPlay, CheckCircle2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import VTMark from '../../components/VTMark.jsx'
 
 const FEATURES = [
   { icon: <MonitorPlay size={18} />, title: 'Séances BBB, résumées', desc: 'Chaque enregistrement BigBlueButton est transcrit, les écrans partagés détectés, et un résumé structuré généré automatiquement.' },
@@ -27,9 +28,7 @@ export default function Landing({ go, user }) {
       {/* nav */}
       <header className="relative z-10 flex items-center justify-between px-5 md:px-10 h-16 border-b border-border/60">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#FFFFFF]/10 border border-[#FFFFFF]/30 flex items-center justify-center">
-            <GraduationCap size={20} className="text-amber" strokeWidth={1.6} />
-          </div>
+          <VTMark size={36} />
           <div className="font-display font-bold text-[15px]">Virtual <span className="text-amber">Teacher</span></div>
         </div>
         <div className="flex items-center gap-2">

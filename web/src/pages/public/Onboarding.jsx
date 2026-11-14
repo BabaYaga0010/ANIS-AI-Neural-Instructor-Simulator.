@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { GraduationCap, Check, ArrowRight, ArrowLeft, Palette, Rocket, AlertCircle, BookOpen, Target } from 'lucide-react'
+import { Check, ArrowRight, ArrowLeft, Palette, Rocket, AlertCircle, BookOpen, Target } from 'lucide-react'
 import { api, ApiError } from '../../lib/api.js'
 import { useAuth } from '../../lib/auth.jsx'
 import { ACCENTS, applyAccent, cacheAccent } from '../../lib/accents.js'
+import VTMark from '../../components/VTMark.jsx'
 
 const STEPS = ['Études', 'Accent', 'Prêt']
 const YEARS = ['1A', '2A', '3A', '4A', '5A']
@@ -65,7 +66,7 @@ export default function Onboarding({ go }) {
       <div className="grain-overlay" aria-hidden="true" />
       <div className="relative z-10 w-full max-w-2xl">
         <div className="flex items-center gap-2.5 justify-center mb-6">
-          <GraduationCap size={22} className="text-amber" />
+          <VTMark size={26} />
           <span className="font-display font-bold">Virtual <span className="text-amber">Teacher</span></span>
         </div>
         {/* stepper */}

@@ -1,6 +1,7 @@
 import React from 'react'
-import { GraduationCap, MessagesSquare, Search, LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, Plus, LogOut } from 'lucide-react'
+import { MessagesSquare, Search, LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Settings, HelpCircle, Plus, LogOut } from 'lucide-react'
 import PillGroup from './PillGroup.jsx'
+import VTMark from './VTMark.jsx'
 import { useAuth, initialsOf } from '../lib/auth.jsx'
 
 export const NAV = [
@@ -25,9 +26,7 @@ export default function Sidebar({ route, onNavigate, onOpenPalette, mobileOpen, 
   const content = (
     <aside className="w-[248px] shrink-0 h-full bg-panel border-r border-border flex flex-col py-4 px-3">
       <div className="flex items-center gap-2.5 px-2 mb-4">
-        <div className="w-9 h-9 rounded-xl bg-[#FFFFFF]/10 border border-[#FFFFFF]/30 flex items-center justify-center">
-          <GraduationCap size={20} className="text-amber" strokeWidth={1.6} />
-        </div>
+        <VTMark size={36} />
         <div className="leading-tight">
           <div className="font-display font-bold text-[15px] text-text">Virtual <span className="text-amber">Teacher</span></div>
           <div className="text-[10px] text-muted">SupMTI</div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { GraduationCap } from 'lucide-react'
+import VTMark from './VTMark.jsx'
 
 export default function Intro({ onDone }) {
   const [leaving, setLeaving] = useState(false)
@@ -26,7 +26,7 @@ export default function Intro({ onDone }) {
           <svg viewBox="0 0 96 96" className="absolute inset-0 w-full h-full" aria-hidden="true">
             <rect x="6" y="6" width="84" height="84" rx="18" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" className="logo-draw" />
           </svg>
-          <GraduationCap size={44} className="relative text-white logo-fade" strokeWidth={1.4} />
+          <VTMark size={64} className="relative logo-fade" />
           <div className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/40 to-transparent sweep" aria-hidden="true" />
         </div>
         <h1 className="relative font-display font-extrabold text-4xl md:text-5xl mt-7 text-text tracking-tight logo-fade-late">Virtual <span className="text-white">Teacher</span></h1>
