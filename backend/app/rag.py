@@ -9,7 +9,8 @@ from . import ai_keys, config, memory
 from . import db as dbmod
 from .models import LessonNote, Module, Session, TranscriptSegment
 
-PROMPT = (Path(__file__).parent / "prompts" / "ask_teacher.md").read_text()
+SOUL = (Path(__file__).parent / "prompts" / "virtual_teacher.md").read_text()
+PROMPT = SOUL + "\n\n" + (Path(__file__).parent / "prompts" / "ask_teacher.md").read_text()
 
 
 _STOPWORDS = {
