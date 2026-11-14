@@ -56,6 +56,8 @@ def _migrate():
             con.execute("ALTER TABLE chat_session ADD COLUMN model_override VARCHAR NOT NULL DEFAULT ''")
         if ccols and "think_level" not in ccols:
             con.execute("ALTER TABLE chat_session ADD COLUMN think_level VARCHAR NOT NULL DEFAULT ''")
+        if mcols and "persona_md" not in mcols:
+            con.execute("ALTER TABLE module ADD COLUMN persona_md TEXT NOT NULL DEFAULT ''")
         jcols = {r[1] for r in con.execute("PRAGMA table_info(ingest_job)").fetchall()}
         if jcols and "target_session_id" not in jcols:
             con.execute("ALTER TABLE ingest_job ADD COLUMN target_session_id INTEGER")

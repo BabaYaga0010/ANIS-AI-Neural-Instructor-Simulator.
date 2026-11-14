@@ -6,7 +6,7 @@ from sqlmodel import select
 
 from ..db import get_session
 from ..deps import rate_limit
-from ..models import Document, Module, Session, User
+from ..models import Document, Module, Session, TranscriptSegment, User
 
 router = APIRouter(prefix="/api/modules", tags=["modules"])
 
@@ -31,13 +31,15 @@ class ModulePatch(BaseModel):
     color: Optional[str] = None
     semester: Optional[str] = None
     description: Optional[str] = None
+    persona_md: Optional[str] = None
 
 
 def module_out(m: Module):
     return {"id": m.id, "code": m.code, "name": m.name,
             "professor": m.professor, "professor_email": m.professor_email,
             "support_note": m.support_note, "color": m.color,
-            "semester": m.semester, "description": m.description}
+            "semester": m.semester, "description": m.description,
+            "persona_md": m.persona_md or "", "persona_ready": bool((m.persona_md or "").strip())}
 
 
 def err(status: int, code: str, message: str):
@@ -118,3 +120,73 @@ def delete_module(module_id: int, user: User = Depends(rate_limit), db=Depends(g
     db.delete(m)
     db.commit()
     return None
+
+
+class PersonaIn(BaseModel):
+    force: bool = False  # regenerate even if persona_md exists
+
+
+@router.post("/{module_id}/persona")
+def generate_persona(module_id: int, body: PersonaIn | None = None,
+                     user: User = Depends(rate_limit), db=Depends(get_session)):
+    """Build (or reuse) a professor STYLE profile from this module's séance content.
+    Evidence-constrained: anything not observable in the corpus is marked '(non observable)'."""
+    import httpx
+
+    from .. import ai_keys
+    m = db.get(Module, module_id)
+    if m is None:
+        err(404, "not_found", "Module not found")
+    if (m.persona_md or "").strip() and not (body and body.force):
+        return {"cached": True, "persona_md": m.persona_md}
+    cfg = ai_keys.resolve(db, user.id)["assistant"]
+    if not cfg.get("key"):
+        err(400, "no_key", "Clé assistant non configurée dans Parametres → Clés IA")
+    # corpus: digest + first verbatim lines per séance
+    parts = [f"MODULE : {m.code} · {m.name}\nPROFESSEUR : {m.professor or '(non renseigné)'}\n"]
+    sessions = db.exec(select(Session).where(Session.module_id == module_id).order_by(Session.date)).all()
+    if not sessions:
+        err(400, "empty", "Aucune séance ingérée pour ce module — ingestion requise d'abord")
+    for sess in sessions:
+        digest = (sess.summary_md or "").strip()
+        segs = db.exec(select(TranscriptSegment).where(TranscriptSegment.session_id == sess.id)
+                       .order_by(TranscriptSegment.start_s).limit(40)).all()
+        lines = [f"t={int(sg.start_s)}s {sg.text.strip()}" for sg in segs if (sg.text or "").strip()]
+        date_str = sess.date if isinstance(sess.date, str) else (sess.date.strftime('%Y-%m-%d') if sess.date else '')
+        block = f"\n=== Séance: {sess.title} ({date_str}) ===\n"
+        block += (digest[:2500] + "\n") if digest else "(pas de digest)\n"
+        block += "Transcription verbatim (extrait) :\n" + "\n".join(lines[:30])
+        parts.append(block)
+    corpus = "\n".join(parts)[:9000]
+    prompt = f"""Tu es un analyste de pédagogie universitaire. À partir UNIQUEMENT du corpus ci-dessous (extraits de séances BBB), rédige le profil STYLE de {m.professor or 'le professeur'} pour le module {m.code} · {m.name}, en français, MAX 220 mots.
+INTERDITS : n'invente rien ; ne décris pas le contenu du cours ; si une section n'est pas observable, écris « (non observable) ».
+Sections demandées, avec ces titres exacts (Markdown ##) :
+## Rituels d'ouverture
+## Ton & registre
+## Vocabulaire & tics de langage
+## Comment il construit une explication
+## Comment il traite les questions des étudiants
+## Langue(s) & alternance
+## Ce qui revient souvent
+Chaque section : 1 à 3 lignes seulement. Terminé.
+
+CORPUS :
+{{corpus}}""".replace("{{corpus}}", corpus)
+    try:
+        r = httpx.post(ai_keys.chat_url(cfg["endpoint"]),
+                       headers={"Authorization": f"Bearer {cfg['key']}"},
+                       json={"model": cfg["model"],
+                             "messages": [{"role": "user", "content": prompt}],
+                             "max_tokens": 900, "temperature": 0.2},
+                       timeout=120)
+        r.raise_for_status()
+        persona = r.json()["choices"][0]["message"]["content"].strip()
+    except httpx.HTTPStatusError as e:
+        body = (e.response.text or "")[:250].replace(cfg["key"], "***")
+        err(502, "provider", f"Provider a refusé (HTTP {e.response.status_code}) : {body}")
+    except Exception as e:
+        err(502, "provider", f"Génération du profil impossible : {e}")
+    m.persona_md = persona
+    db.add(m)
+    db.commit()
+    return {"cached": False, "persona_md": persona}

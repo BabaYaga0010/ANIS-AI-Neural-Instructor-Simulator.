@@ -45,6 +45,7 @@ class Module(SQLModel, table=True):
     semester: Optional[str] = Field(default=None)
     description: Optional[str] = Field(default=None)
     color: str = "#3b82f6"
+    persona_md: str = Field(default="", sa_type=Text)
 
 
 class Enrollment(SQLModel, table=True):

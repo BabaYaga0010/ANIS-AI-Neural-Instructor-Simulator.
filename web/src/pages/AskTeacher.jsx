@@ -176,10 +176,10 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     <div className={`flex flex-col overflow-hidden h-full ${fullScreen ? 'border-0 border-l border-border bg-card/60' : 'card h-[560px] lg:h-[640px]'}`}>
       {fullScreen && activeModule && (
         <div className="flex items-center gap-3 px-4 py-2 border-b border-amber/30 bg-amber/[0.06]">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber to-amber-strong flex items-center justify-center text-[#000000] text-xs font-bold shrink-0">{initialsOf(activeModule.professor)}</div>
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber to-amber-sharp flex items-center justify-center text-[#000000] text-xs font-bold shrink-0">{initialsOf(activeModule.professor)}</div>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold text-text leading-4">La salle — <span className="text-amber">à côté de {activeModule.professor || 'votre professeur'}</span></div>
-            <div className="text-[9px] text-muted leading-3">AI répond comme {activeModule.professor || 'le prof'} — depuis l’enregistrement BBB {newSession ? `· le séance du module `: ''}</div>
+            <div className="text-[11px] font-semibold text-text leading-4">{activeModule.persona_ready ? <>Version virtuelle de <span className="text-amber">{activeModule.professor}</span></> : <>La salle — <span className="text-amber">à côté de {activeModule.professor || 'votre professeur'}</span></>}</div>
+            <div className="text-[9px] text-muted leading-3">{activeModule.persona_ready ? `${activeModule.professor} — version virtuelle, extraite de ses séances BBB` : `AI répond comme ${activeModule.professor || 'le prof'} — depuis l’enregistrement BBB`}</div>
           </div>
           <div className="hidden sm:flex flex-col items-end shrink-0">
             <span className="text-[9px] text-amber/80 font-semibold uppercase tracking-wider">Reproduisant</span>
@@ -219,7 +219,9 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
             <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-text/10' : 'bg-amber/15'}`}>
               {msg.role === 'user' ? <User size={14} className="text-muted" /> : <VTMark size={14} />}
             </div>
-            <div className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${msg.role === 'user' ? 'bg-amber text-[#000000] rounded-tr-sm' : 'bg-base border border-border text-text rounded-tl-sm'}`}>
+            <div className="max-w-[78%]">
+              {msg.role === 'assistant' && activeModule?.persona_ready && <div className="text-[8px] uppercase tracking-[.18em] text-amber/70 mb-1 pl-0.5">{activeModule.professor} · version virtuelle</div>}
+              <div className={`rounded-2xl px-3.5 py-2.5 text-[13px] leading-6 ${msg.role === 'user' ? 'bg-amber text-[#000000] rounded-tr-sm' : 'bg-base border border-border text-text rounded-tl-sm'}`}>
               {msg.role === 'user' ? msg.text : <Md text={msg.text} />}
               {msg.sources?.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -230,6 +232,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
                   ))}
                 </div>
               )}
+              </div>
             </div>
           </div>
         ))}
