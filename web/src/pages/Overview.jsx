@@ -208,8 +208,11 @@ export default function Overview({ go }) {
                   <div className="text-[10px] uppercase tracking-[.18em] text-muted mb-1.5">Prêtes vs en cours</div>
                   <div className="flex items-center gap-4">
                     <svg width="72" height="72" viewBox="0 0 72 72" className="-rotate-90" role="img" aria-label={`${statusMix.ready} prêtes sur ${statusMix.total}`}>
-                      <circle cx="36" cy="36" r="28" stroke="rgb(var(--border))" strokeWidth="9" fill="none" />
-                      <circle className="status-ring" cx="36" cy="36" r="28" stroke="rgb(var(--accent-rgb))" strokeWidth="9" fill="none" strokeLinecap="round" strokeDasharray={`${(statusMix.ready / statusMix.total) * 175.93} 175.93`} />
+                      <defs>
+                        <linearGradient id="ready-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="var(--accent)"/><stop offset="100%" stopColor="#FBBF24"/></linearGradient>
+                      </defs>
+                      <circle cx="36" cy="36" r="28" stroke="rgb(var(--border))" strokeWidth="9" fill="none" strokeDasharray="2 4" opacity="0.8" />
+                      <circle className="status-ring" cx="36" cy="36" r="28" stroke="url(#ready-grad)" strokeWidth="9" fill="none" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px rgb(var(--accent-rgb) / .4))' }} strokeDasharray={`${(statusMix.ready / statusMix.total) * 175.93} 175.93`} />
                     </svg>
                     <div className="text-[11px] text-muted leading-5">
                       <div><span className="text-amber font-bold">{statusMix.ready}</span> prête{statusMix.ready > 1 ? 's' : ''}</div>
