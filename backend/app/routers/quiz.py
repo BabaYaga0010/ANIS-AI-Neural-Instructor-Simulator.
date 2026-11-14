@@ -1,12 +1,14 @@
 import json
+import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
+from .. import ai_keys, drills
 from ..db import get_session
 from ..deps import check_budget, rate_limit, record_tokens
-from ..models import QuizCache, Session, TranscriptSegment, User
+from ..models import QuizCache, Session, User
 
 router = APIRouter(prefix="/api/revision", tags=["quiz"])
 
@@ -26,34 +28,34 @@ def quiz(body: QuizIn, user: User = Depends(rate_limit), db=Depends(get_session)
     s = db.get(Session, body.session_id)
     if s is None:
         raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Session not found"}})
-    segs = db.exec(select(TranscriptSegment).where(TranscriptSegment.session_id == s.id)
-                   .order_by(TranscriptSegment.start_s)).all()
     points = json.loads(s.key_points or "[]")
-    quiz_items = []
-    # Deterministic mock quiz derived from session content (no ASSISTANT_API_KEY needed).
-    for i in range(min(n, max(len(points), 1))):
-        if points:
-            kp = points[i % len(points)]
-            quiz_items.append({
-                "q": f"Concernant « {kp[:80]} » — quelle affirmation est correcte ? (démo)",
-                "choices": [kp, "Aucune des propositions", "Hors sujet", "Pas couvert en classe"],
-                "answer_idx": 0,
-                "explanation": f"Point clé de la séance [t={i * 60}s] : {kp[:200]}",
-            })
-    while len(quiz_items) < n and segs:
-        seg = segs[(len(quiz_items) * 7) % len(segs)]
-        snippet = " ".join(seg.text.split())[:100]
-        quiz_items.append({
-            "q": f"À t={int(seg.start_s)}s, le professeur aborde quel sujet ? (démo)",
-            "choices": [snippet or "…", "Un tout autre sujet", "Rien de particulier", "Pas couvert en classe"],
-            "answer_idx": 0,
-            "explanation": f"Extrait du transcript [t={int(seg.start_s)}s].",
-        })
-    if not quiz_items:  # empty session: honest placeholder, clearly marked
-        quiz_items = [{"q": "Contenu insuffisant pour générer un quiz (démo).",
+    digest = s.summary_md or ""
+    cfg = ai_keys.resolve(db, user.id)["assistant"]
+    quiz_items = drills.build_quiz(digest, points, cfg, n=n)
+    if not quiz_items:
+        quiz_items = [{"q": "Séance encore vide — extrayez d'abord le lien BBB.",
                        "choices": ["OK", "OK", "OK", "OK"], "answer_idx": 0,
-                       "explanation": "La séance ne contient ni points clés ni transcript."}]
+                       "explanation": "Aucun transcript ni note LLM pour l'instant."}]
     db.add(QuizCache(session_id=s.id, payload=json.dumps(quiz_items, ensure_ascii=False)))
-    record_tokens(db, user.id, 0)  # mock path: 0 tokens
+    record_tokens(db, user.id, 0)
     db.commit()
-    return {"quiz": quiz_items, "cached": False, "mode": "demo-answer", "tokens_used": 0}
+    return {"quiz": quiz_items, "cached": False, "mode": "llm-drills" if cfg.get("key") else "deterministic"}
+
+
+@router.get("/anki-export")
+def anki_export(session_id: int, user: User = Depends(rate_limit), db=Depends(get_session)):
+    from fastapi.responses import PlainTextResponse
+
+    from .. import drills as drills_mod
+    s = db.get(Session, session_id)
+    if s is None:
+        raise HTTPException(404, detail={"error": {"code": "not_found", "message": "Session not found"}})
+    digest = s.summary_md or "|/|"
+    deck = drills_mod.anki_deck(digest, json.loads(s.key_points or "[]"))
+             # citation sources for Anki as plain text
+    deck = '# Virtual Teacher — BD1 Big Data · Carnet de révision\n' + deck
+    safe = re.sub(r"[^A-Za-z0-9-]+", "_", s.title or "seance")[:60]
+    return PlainTextResponse(
+        deck,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe}_anki.txt"'})

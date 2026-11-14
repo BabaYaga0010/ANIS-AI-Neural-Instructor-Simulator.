@@ -120,6 +120,16 @@ export const api = {
     a.href = url; a.download = filename || 'document'; a.click()
     URL.revokeObjectURL(url)
   },
+  downloadAnkiExport: async (sessionId) => {
+    const t = getToken()
+    const res = await fetch(`/api/revision/anki-export?session_id=${sessionId}`, { headers: t ? { Authorization: 'Bearer ' + t } : {} })
+    if (!res.ok) throw new ApiError(res.status, 'anki', 'Téléchargement impossible.')
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = `seance-${sessionId}-anki.txt`; a.click()
+    URL.revokeObjectURL(url)
+  },
   openDocument: async (id) => {
     const t = getToken()
     const res = await fetch(`/api/documents/${id}/file`, { headers: t ? { Authorization: `Bearer ${t}` } : {} })

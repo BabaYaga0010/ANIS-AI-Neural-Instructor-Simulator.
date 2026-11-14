@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ChevronRight, RotateCw, CheckCircle2, XCircle, Sparkles, Trophy, GraduationCap, AlertCircle } from 'lucide-react'
+import { ChevronRight, RotateCw, CheckCircle2, XCircle, Sparkles, Trophy, GraduationCap, AlertCircle, FileDown } from 'lucide-react'
 import PillGroup from '../components/PillGroup.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -52,10 +52,15 @@ export default function Revision() {
   }
   const resetQuiz = () => { setQi(0); setPicked(null); setAnswers([]); setQuizDone(false) }
 
+  const downloadAnki = async () => {
+    if (!sessionId) return
+    try { await api.downloadAnkiExport(sessionId); toast('Fiche .txt téléchargée — importez dans Anki / Quizlet.') } catch (e) { toast('Téléchargement impossible.') }
+  }
+
   return (
     <div className="p-4 md:p-6 max-w-4xl mx-auto">
       <h1 className="font-display font-bold text-3xl md:text-4xl text-text">Révision</h1>
-      <p className="text-sm text-muted mt-1 mb-5">Quiz générés depuis vos séances ingérées. Les flashcards arrivent bientôt.</p>
+      <p className="text-sm text-muted mt-1 mb-5">Quiz et fiche Anki.txt générés depuis vos séances ingérées — le tout gratuit, à télécharger.</p>
       <PillGroup ariaLabel="Mode de révision" items={[{ key: 'quiz', label: 'Quiz' }, { key: 'cards', label: 'Flashcards — Bientôt' }]} active={tab} onSelect={(k) => k === 'quiz' ? setTab('quiz') : toast('Flashcards — Bientôt')} itemClass="px-4 py-2" pillClass="rounded-full" />
 
       {tab === 'quiz' && (
@@ -74,9 +79,14 @@ export default function Revision() {
                   <select value={sessionId} onChange={e => setSessionId(e.target.value)} aria-label="Séance source" className="w-full max-w-md bg-base border border-border rounded-xl px-3 py-2.5 text-sm text-text outline-none">
                     {sessions.map(s => <option key={s.id} value={s.id}>{s.module_code} — {s.title}</option>)}
                   </select>
-                  <button onClick={generate} disabled={quiz?.loading || !sessionId} className="flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-xl px-6 py-3 hover:brightness-110 transition-colors disabled:opacity-50">
-                    {quiz?.loading ? 'Génération…' : <><Sparkles size={15} /> Générer le quiz</>}
-                  </button>
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    <button onClick={generate} disabled={quiz?.loading || !sessionId} className="flex items-center gap-2 text-sm font-semibold text-[#000000] bg-amber rounded-xl px-6 py-3 hover:brightness-110 transition-colors disabled:opacity-50">
+                      {quiz?.loading ? 'Génération…' : <><Sparkles size={15} /> Générer le quiz</>}
+                    </button>
+                    <button onClick={downloadAnki} className="flex items-center gap-2 text-sm text-amber border border-amber/30 rounded-xl px-6 py-3 hover:bg-amber/10 transition-colors">
+                      <FileDown size={15} /> Anki .txt
+                    </button>
+                  </div>
                 </>
               )}
             </div>

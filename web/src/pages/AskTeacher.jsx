@@ -5,6 +5,12 @@ import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
 
 const QUICK = ['Résume la dernière séance', 'Quels devoirs sont à rendre ?', 'Explique le point le plus difficile du cours']
+function initialsOf(name) {
+  if (!name) return '?'
+  const parts = String(name).replace(/\./g, ' ').trim().split(/\s+/).filter(Boolean)
+  return parts.slice(0, 2).map(w => w[0].toUpperCase()).join('') || name[0].toUpperCase()
+}
+
 // minimal safe markdown: paragraphs + **bold**
 function Md({ text }) {
   const bold = (line) => String(line).split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
@@ -144,7 +150,20 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
 
   const chat = (
     <div className={`card flex flex-col overflow-hidden ${fullScreen ? 'h-full' : 'h-[560px] lg:h-[640px]'}`}>
-      <div className="flex items-center gap-3 px-4 h-14 border-b border-border bg-base/50">
+      {fullScreen && activeModule && (
+        <div className="flex items-center gap-3 px-4 py-2 border-b border-amber/30 bg-amber/[0.06]">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber to-amber-strong flex items-center justify-center text-[#000000] text-xs font-bold shrink-0">{initialsOf(activeModule.professor)}</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold text-text leading-4">La salle — <span className="text-amber">à côté de {activeModule.professor || 'votre professeur'}</span></div>
+            <div className="text-[9px] text-muted leading-3">AI répond comme {activeModule.professor || 'le prof'} — depuis l’enregistrement BBB {newSession ? `· le séance du module `: ''}</div>
+          </div>
+          <div className="hidden sm:flex flex-col items-end shrink-0">
+            <span className="text-[9px] text-amber/80 font-semibold uppercase tracking-wider">Reproduisant</span>
+            <span className="text-[10px] text-muted">{activeModule.code} · {activeModule.name}</span>
+          </div>
+        </div>
+      )}
+            <div className="flex items-center gap-3 px-4 h-14 border-b border-border bg-base/50">
         <div className="w-9 h-9 rounded-full bg-amber/15 border border-amber/30 flex items-center justify-center"><GraduationCap size={18} className="text-amber" /></div>
         <div className="min-w-0">
           <div className="text-xs font-semibold text-text">{fullScreen ? <>Tea<span className="text-amber">cher</span> <span className="text-amber">· IA</span></> : <>Ask the Teacher <span className="text-amber">· IA</span></>}</div>
