@@ -98,7 +98,12 @@ export const api = {
   updateChatSession: (id, body) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body }),
   renameChatSession: (id, title) => request(`/assistant/sessions/${id}`, { method: 'PATCH', body: { title } }),
   deleteChatSession: (id) => request(`/assistant/sessions/${id}`, { method: 'DELETE' }),
-  sendChatMessage: (id, question, model) => request(`/assistant/sessions/${id}/messages`, { method: 'POST', body: model ? { question, model } : { question } }),
+  sendChatMessage: (id, question, model, think) => {
+    const body = { question }
+    if (model) body.model = model
+    if (think) body.think = think
+    return request(`/assistant/sessions/${id}/messages`, { method: 'POST', body })
+  },
   revisionQuiz: ({ session_id, n = 4 }) => request('/revision/quiz', { method: 'POST', body: { session_id, n } }),
   search: ({ q, module_id }) => request(`/search${qs({ q, module_id })}`),
   // Documents

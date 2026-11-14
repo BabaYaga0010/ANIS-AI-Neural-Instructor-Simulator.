@@ -327,10 +327,11 @@ def _clean_citations(md: str) -> str:
 
 
 def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None,
-           history: list[dict] | None = None, digest: str | None = None):
+           history: list[dict] | None = None, digest: str | None = None, think: str | None = None):
     """Returns (answer_md, sources, tokens_used, source).
 
-    source: 'profile' | 'env' | 'demo-answer'
+    source: 'profile' | 'env' | 'demo-answer' | 'error'
+    think: None/"off" | "low" | "medium" | "high"
     """
     if not hits:
         close = close_sessions(db, question, module_id, session_id, 2)
@@ -346,6 +347,12 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
         mem_block = f"MÉMOIRE ÉTUDIANT (contexte choisi par l'utilisateur):\n{mem}\n\n" if mem else ""
         prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question,
                                            digest=digest or "(aucune séance sélectionnée — contexte global)")
+        think_low = think or ""
+        if think_low in ("low", "medium", "high"):
+            depth = {"low": "Réfléchis brièvement avant de répondre.",
+                     "medium": "Réfléchis étape par étape avant de répondre (processus de pensée bref, puis réponse claire).",
+                     "high": "Réfléchis soigneusement et étape par étape avant de répondre (raisonnement détaillé, puis réponse claire)."}[think_low]
+            mem_block = depth + "\n\n" + mem_block
         # rolling 10-turn window of THIS chat session (oldest dropped), RAG stays fresh in the final message
         hist_msgs = []
         for h in (history or [])[-10:]:
@@ -356,7 +363,8 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
         try:
             r = httpx.post(ai_keys.chat_url(ai["endpoint"]),
                            headers={"Authorization": f"Bearer {ai['key']}"},
-                           json={"model": ai["model"],
+                           json={**({"reasoning_effort": think} if think in ("low", "medium", "high") else {}),
+                                 "model": ai["model"],
                                  "messages": hist_msgs + [{"role": "user", "content": prompt}],
                                  "temperature": 0.2},
                            timeout=60)
@@ -365,10 +373,30 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
             text = data["choices"][0]["message"]["content"].strip()
             tokens = data.get("usage", {}).get("total_tokens", 0)
             return _clean_citations(text), source_chips(hits), tokens, ai["source"] or "env"
-        except Exception:
-            pass  # fall through to deterministic extractive mock, never invent
+        except httpx.HTTPStatusError as e:
+            body_txt = ""
+            try:
+                body_txt = (e.response.text or "")[:300]
+            except Exception:
+                body_txt = ""
+            # never leak the key even in errors
+            key = ai.get("key") or ""
+            if key:
+                body_txt = body_txt.replace(key, "***")
+            msg = f"Le modèle « {ai.get('model')} » a refusé la requête (HTTP {e.response.status_code}). {body_txt}".strip()
+            touches = any(t in body_txt.lower() for t in ("model", "not found", "unknown", "forbidden", "unauthorized", "invalid"))
+            texthint = " — modèle indisponible, clé invalide ou permissions manquantes ; choisis un autre modèle ou vérifie les paramètres." if touches else " — réessaie, ou choisis un autre modèle dans le menu du Teacher."
+            return f"⚠️ {msg}{texthint}", [], 0, "error"
+        except httpx.TimeoutException:
+            return f"⚠️ Le modèle « {ai.get('model')} » n’a pas répondu dans les temps (timeout 60s). Réessaie ou choisis un autre modèle.", [], 0, "error"
+        except Exception as e:
+            merr = str(e)
+            key = ai.get("key") or ""
+            if key and key in merr:
+                merr = merr.replace(key, "***")
+            return f"⚠️ Erreur avec le modèle « {ai.get('model')} » : {merr[:300]}", [], 0, "error"
 
-    # Deterministic extractive mock (no key / API failure): quote the best matching passage.
+    # Deterministic extractive mock (no key configured only): quote the best matching passage.
     best = hits[0]
     snippet = " ".join(best["text"].split())[:600]
     if best["kind"] == "document":

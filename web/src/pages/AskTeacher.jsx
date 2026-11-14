@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Send, Sparkles, FileText, Video, MonitorPlay, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock } from 'lucide-react'
+import { Send, Sparkles, FileText, Video, MonitorPlay, User, Plus, MessageSquare, Pencil, Trash2, X, Check, Loader2, PanelLeft, Lock, Lightbulb } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
@@ -36,6 +36,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   const [modules, setModules] = useState([])       // standalone scope picker (new sessions)
   const [seances, setSeances] = useState([])       // séances of the chosen module
   const [modelOverride, setModelOverride] = useState('')        // '' = default from Settings
+  const [thinkLevel, setThinkLevel] = useState('')              // '' off | low | medium | high
   const [modelChoices, setModelChoices] = useState([])
   const [defaultModel, setDefaultModel] = useState('')
   const [modelsLoading, setModelsLoading] = useState(false)
@@ -86,6 +87,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
       const d = await api.chatSession(id)
       setCurrentId(id)
       setModelOverride(d?.session?.model_override || '')
+      setThinkLevel(d?.session?.think_level || '')
       setSessionsOpen(false)
       setMessages(mapServerMessages(d?.messages || []))
     } catch (err) {
@@ -112,14 +114,20 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     setModelOverride(v)
     if (currentId) { try { await api.updateChatSession(currentId, { model: v }) } catch {} }
   }
-  const newConversation = () => { setCurrentId(null); setMessages([]); setInput('') }
+  const changeThink = async (v) => {
+    setThinkLevel(v)
+    if (currentId) { try { await api.updateChatSession(currentId, { think: v }) } catch {} }
+  }
+  const newConversation = () => { setCurrentId(null); setMessages([]); setInput(''); setModelOverride(''); setThinkLevel('') }
 
   const ensureSession = async () => {
     if (currentId) return currentId
     const body = embedded
       ? (sessionScope ? { module_id: module?.id, session_id: sessionScope } : { module_id: module?.id })
       : (newModule === 'general' ? {} : (newSession ? { module_id: Number(newModule), session_id: Number(newSession) } : { module_id: Number(newModule) }))
-    const payload = modelOverride.trim() ? { ...body, model: modelOverride.trim() } : body
+    const payload = { ...body }
+    if (modelOverride.trim()) payload.model = modelOverride.trim()
+    if (thinkLevel) payload.think = thinkLevel
     const cs = await api.createChatSession(payload)
     setCurrentId(cs.id)
     return cs.id
@@ -133,8 +141,9 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     setBusy(true)
     try {
       const id = await ensureSession()
-      const res = await api.sendChatMessage(id, text, modelOverride.trim() ? modelOverride.trim() : undefined)
-      setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || 'Pas de réponse.', sources: res?.sources || [], mode: res?.mode || '' }])
+      const res = await api.sendChatMessage(id, text, modelOverride.trim() ? modelOverride.trim() : undefined, thinkLevel || undefined)
+      const isErr = res?.mode === 'error'
+      setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || (isErr ? 'Erreur.' : 'Pas de réponse.'), sources: res?.sources || [], mode: res?.mode || '', isError: isErr }])
       if (res?.remaining_budget != null) setBudget(res.remaining_budget)
       refreshSessions()
     } catch (err) {
@@ -256,15 +265,31 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
             {QUICK.map(q => <button key={q} onClick={() => ask(q)} className="text-[10px] text-amber border border-amber/25 rounded-full px-2 py-1 hover:bg-amber/10 transition-colors"><Sparkles size={9} className="inline mr-1" />{q}</button>)}
           </div>
         )}
-        {/* AI model picker — defaults follow Settings; override saved per conversation */}
-        <div className="flex items-center gap-2 mb-2 text-[10px] text-muted">
+        {/* AI model picker + Reflection switch — defaults follow Settings; saved per conversation */}
+        <div className="flex items-center gap-2 mb-2 text-[10px] text-muted flex-wrap">
           <span className="shrink-0">IA</span>
-          <select value={modelOverride} onChange={e => changeModel(e.target.value)} aria-label="Modèle IA de cette conversation" className="min-w-0 flex-1 max-w-[340px] bg-base border border-border rounded-lg px-2 py-1.5 text-[10px] text-text outline-none focus:border-amber/40">
+          <select value={modelOverride} onChange={e => changeModel(e.target.value)} aria-label="Modèle IA de cette conversation" className="min-w-0 flex-1 max-w-[300px] bg-base border border-border rounded-lg px-2 py-1.5 text-[10px] text-text outline-none focus:border-amber/40">
             <option value="">Défaut (Settings){defaultModel ? ` — ${defaultModel}` : ''}</option>
             {!modelChoices.includes(modelOverride) && modelOverride && <option value={modelOverride}>{modelOverride} (perso)</option>}
             {modelChoices.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
           {modelsLoading && <Loader2 size={11} className="animate-spin shrink-0" />}
+          {/* Reflection switch */}
+          <button role="switch" aria-checked={!!thinkLevel} onClick={() => changeThink(thinkLevel ? '' : 'medium')}
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 transition-colors ${thinkLevel ? 'border-amber/50 bg-amber/10 text-amber' : 'border-border text-muted hover:text-text'}`}
+            aria-label="Réflexion">
+            <Lightbulb size={11} className={thinkLevel ? 'text-amber' : ''} />Réflexion
+            <span className={`w-6 h-3 rounded-full relative transition-colors ${thinkLevel ? 'bg-amber/80' : 'bg-border'}`}>
+              <span className={`absolute top-0.5 w-2 h-2 rounded-full bg-white transition-all ${thinkLevel ? 'left-3.5' : 'left-0.5'}`} />
+            </span>
+          </button>
+          {thinkLevel && (
+            <select value={thinkLevel} onChange={e => changeThink(e.target.value)} aria-label="Intensité de réflexion" className="bg-base border border-amber/40 rounded-lg px-2 py-1.5 text-[10px] text-text outline-none focus:border-amber/60">
+              <option value="low">Réflexion : minimum</option>
+              <option value="medium">Réflexion : faible</option>
+              <option value="high">Réflexion : high</option>
+            </select>
+          )}
         </div>
                 <form onSubmit={e => { e.preventDefault(); ask(input) }} className="flex items-center gap-2 bg-base border border-border rounded-2xl px-3 py-2 focus-within:border-amber/40">
           <input value={input} onChange={e => setInput(e.target.value)} placeholder="Posez votre question sur le cours…" className="flex-1 bg-transparent outline-none text-sm text-text placeholder:text-muted" aria-label="Votre question" />
