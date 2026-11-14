@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Languages, Palette, Sparkles, LogOut, User, KeyRound, MessagesSquare, ScanEye, BrainCircuit } from 'lucide-react'
+import { Check, Languages, Palette, Sparkles, LogOut, User, KeyRound, MessagesSquare, ScanEye, BrainCircuit, Volume2, VolumeX } from 'lucide-react'
 import AiKeyCard, { AiKeysNote } from '../components/AiKeyCard.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { ACCENTS, applyAccent, cacheAccent } from '../lib/accents.js'
+import { loadSoundState, saveSoundState, playSound } from '../lib/sounds.js'
 import { api, ApiError } from '../lib/api.js'
 
 export default function Settings() {
@@ -11,6 +12,7 @@ export default function Settings() {
   const { user, patchUser, logout } = useAuth()
   const [accent, setAccent] = useState(() => ACCENTS.find(a => a.value === user?.accent)?.value || ACCENTS[0].value)
   const [lang, setLang] = useState(user?.lang || 'fr')
+  const [sound, setSound] = useState(() => loadSoundState())
   const [saving, setSaving] = useState(false)
   const [memory, setMemory] = useState('')
   const [memoryLoaded, setMemoryLoaded] = useState(false)
@@ -24,6 +26,11 @@ export default function Settings() {
     catch { toast('Enregistrement impossible') }
     finally { setMemorySaving(false) }
   }
+
+  useEffect(() => { saveSoundState(sound) }, [sound])
+
+  const setSoundEnabled = (v) => setSound(s => ({ ...s, enabled: v }))
+  const setSoundVolume = (v) => setSound(s => ({ ...s, volume: v }))
 
   const saveMe = async (patch, msg) => {
     setSaving(true)
@@ -103,6 +110,29 @@ export default function Settings() {
           {['fr', 'en'].map(l => (
             <button key={l} onClick={() => applyLang(l)} disabled={saving} aria-pressed={lang === l}
               className={`px-6 py-2 text-sm rounded-lg font-semibold transition-colors ${lang === l ? 'bg-amber text-[#000000]' : 'text-muted hover:text-text'}`}>{l === 'fr' ? 'Français' : 'English'}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5 mb-4">
+        <div className="section-label mb-1 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5"><Volume2 size={12} className="text-amber" />Sons de l'interface</span>
+          <button role="switch" aria-checked={sound.enabled} onClick={() => setSoundEnabled(!sound.enabled)} aria-label="Activer les sons"
+            className={`w-11 h-6 rounded-full relative transition-colors ${sound.enabled ? 'bg-amber' : 'bg-border'}`}>
+            <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all ${sound.enabled ? 'left-6' : 'left-1'}`} />
+          </button>
+        </div>
+        <p className="text-[11px] text-muted leading-5 mt-2">Discrets — jamais nuls au chargement ; l'application ne joue jamais un son sans votre action. Chaque son est accompagné d'un signal visuel (pastille en bas à droite).</p>
+        <div className="flex items-center gap-3 mt-3">
+          <VolumeX size={14} className="text-muted shrink-0" />
+          <input type="range" min="0" max="100" value={Math.round(sound.volume * 100)} onChange={e => setSoundVolume(Number(e.target.value) / 100)}
+            aria-label="Volume des sons" className="flex-1 accent-[var(--accent)]" disabled={!sound.enabled} />
+          <Volume2 size={14} className="text-amber shrink-0" />
+          <span className="text-[10px] text-muted w-8 text-right tabular-nums">{Math.round(sound.volume * 100)}%</span>
+        </div>
+        <div className="flex flex-wrap gap-2 mt-3">
+          {[['send', 'Tick envoi'], ['answer', 'Ton réponse'], ['ready', 'Séance prête'], ['error', 'Erreur']].map(([k, label]) => (
+            <button key={k} onClick={() => playSound(k)} disabled={!sound.enabled} className="text-[10px] text-amber border border-amber/30 rounded-lg px-2.5 py-1.5 hover:bg-amber/10 disabled:opacity-40 transition-colors">{label}</button>
           ))}
         </div>
       </section>

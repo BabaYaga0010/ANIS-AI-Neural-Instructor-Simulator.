@@ -4,6 +4,7 @@ import { LayoutDashboard, Layers, CalendarDays, FileText, Sparkles, Inbox, Setti
 import { ToastProvider, useToast } from './components/Toast.jsx'
 import { AuthProvider, useAuth } from './lib/auth.jsx'
 import Sidebar from './components/Sidebar.jsx'
+import SoundFlash from './components/SoundFlash.jsx'
 import TopBar from './components/TopBar.jsx'
 import Intro from './components/Intro.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
@@ -156,6 +157,7 @@ function Shell({ path, go }) {
       <div className="grain-overlay" aria-hidden="true" />
       {!introDone && <Intro onDone={() => { sessionStorage.setItem('vt2-intro', 'done'); setIntroDone(true) }} />}
       <Sidebar route={activeKey} onNavigate={(k) => go(`/${k}`)} onOpenPalette={() => setPaletteOpen(true)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
+      <SoundFlash />
       <div className="flex-1 min-w-0 flex flex-col relative z-[1]">
         <TopBar crumbs={crumbs} onMenu={() => setMobileOpen(true)} />
         <main className="flex-1">

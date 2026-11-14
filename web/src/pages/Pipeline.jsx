@@ -3,6 +3,7 @@ import { CheckCircle2, Loader, Circle, Terminal, Radio, AlertCircle, Link2 } fro
 import { useToast } from '../components/Toast.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { api, ApiError } from '../lib/api.js'
+import { playSound } from '../lib/sounds.js'
 
 const statusOf = (j) => String(j?.status || '').toLowerCase()
 const stateOf = (s) => s === 'done' ? 'done' : s === 'error' ? 'error' : (s === 'running' || s === 'queued') ? 'active' : 'pending'
@@ -28,6 +29,8 @@ export default function Pipeline() {
   useEffect(() => { loadJobs() }, [loadJobs])
 
   // poll selected job while active
+  const lastStatus = useRef(null)
+  useEffect(() => { lastStatus.current = null }, [selectedId])
   useEffect(() => {
     if (!selectedId) { setJob(null); return }
     let alive = true, t
@@ -35,7 +38,14 @@ export default function Pipeline() {
       api.ingestJob(selectedId).then(j => {
         if (!alive) return
         setJob(j)
-        if (statusOf(j) === 'running' || statusOf(j) === 'queued') t = setTimeout(tick, 2000)
+        const st = statusOf(j)
+        // fire sound only on real transition RUNNING/QUEUED → terminal state
+        if (lastStatus.current && (lastStatus.current === 'running' || lastStatus.current === 'queued') && st !== lastStatus.current) {
+          if (st === 'done') playSound('ready')
+          else if (st === 'error') playSound('error')
+        }
+        lastStatus.current = st
+        if (st === 'running' || st === 'queued') t = setTimeout(tick, 2000)
       }).catch(() => {})
     }
     tick()

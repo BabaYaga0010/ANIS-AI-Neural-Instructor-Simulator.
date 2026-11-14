@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { api, ApiError } from '../lib/api.js'
 import SourcePanel from '../components/SourcePanel.jsx'
 import VTMark from '../components/VTMark.jsx'
+import { playSound } from '../lib/sounds.js'
 
 const QUICK = ['Résume la dernière séance', 'Quels devoirs sont à rendre ?', 'Explique le point le plus difficile du cours']
 function initialsOf(name) {
@@ -138,17 +139,20 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
     if (!text || busy) return
     setMessages(m => [...m, { id: `u${Date.now()}`, role: 'user', text, sources: [] }])
     setInput('')
+    playSound('send')
     setBusy(true)
     try {
       const id = await ensureSession()
       const res = await api.sendChatMessage(id, text, modelOverride.trim() ? modelOverride.trim() : undefined, thinkLevel || undefined)
       const isErr = res?.mode === 'error'
       setMessages(m => [...m, { id: `a${Date.now()}`, role: 'assistant', text: res?.answer_md || (isErr ? 'Erreur.' : 'Pas de réponse.'), sources: res?.sources || [], mode: res?.mode || '', isError: isErr }])
+      playSound(isErr ? 'error' : 'answer')
       if (res?.remaining_budget != null) setBudget(res.remaining_budget)
       refreshSessions()
     } catch (err) {
       const msg = err instanceof ApiError ? (err.status === 429 ? 'Budget mensuel atteint ou trop de requêtes — réessaie plus tard.' : err.message) : 'Erreur réseau.'
       setMessages(m => [...m, { id: `e${Date.now()}`, role: 'assistant', text: `⚠️ ${msg}`, sources: [], isError: true }])
+      playSound('error')
     } finally {
       setBusy(false)
     }
