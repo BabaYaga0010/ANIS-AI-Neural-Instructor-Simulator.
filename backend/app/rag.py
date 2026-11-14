@@ -55,7 +55,8 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                         continue
                     t_s = r["start_s"] if "start_s" in r.keys() else r["t_s"]
                     text = r["text"] if "text" in r.keys() else r["body"]
-                    hits.append({"kind": kind, "session_id": sid, "t_s": float(t_s or 0), "text": text})
+                    hkind = "screen" if kind == "seance" and t_s and float(t_s) > 0 else kind
+                    hits.append({"kind": hkind, "session_id": sid, "t_s": float(t_s or 0), "text": text})
     else:
         # LIKE fallback
         words = [w.rstrip("*") for w in q.split(" OR ") if w]
@@ -69,7 +70,8 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                 hits.append({"kind": "seance", "session_id": s.session_id, "t_s": s.start_s, "text": s.text})
         for n in db.exec(note_q).all():
             if any(w.lower() in (n.body or "").lower() for w in words):
-                hits.append({"kind": "seance", "session_id": n.session_id, "t_s": n.t_s, "text": n.body})
+                tag = "screen" if n.t_s and n.t_s > 0 else "seance"
+                hits.append({"kind": tag, "session_id": n.session_id, "t_s": n.t_s, "text": n.body})
 
     # PDF course documents (séance/module-scoped): support de cours, TP, TD
     if dbmod.fts_available():
@@ -210,9 +212,10 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
             sess_cache[h["session_id"]] = s
         mod = db.get(Module, s.module_id)
         mm, ss = divmod(int(h["t_s"]), 60)
+        label_prefix = "Screen" if h["kind"] == "screen" else "Séance"
         out.append({
             "kind": h["kind"],
-            "label": f"Séance — {mm}:{ss:02d}",
+            "label": f"{label_prefix} — {mm}:{ss:02d}",
             "ref_id": s.id,
             "detail": f"{mod.code if mod else ''} · {s.title}",
             "text": h["text"],
@@ -286,12 +289,13 @@ def source_chips(hits):
             seen.add(key)
             chips.append({"kind": "document", "label": h["label"],
                           "ref_id": h["ref_id"], "detail": h["detail"], "page": h.get("page")})
-        elif h["kind"] == "chat":
-            key = ("chat", h["ref_id"], int(h["t_s"]), h.get("sender"))
+        elif h["kind"] == "screen":
+            mm, ss = divmod(int(h["t_s"]), 60)
+            key = ("screen", h["ref_id"], mm)
             if key in seen:
                 continue
             seen.add(key)
-            chips.append({"kind": "chat", "label": h["label"],
+            chips.append({"kind": "screen", "label": f"Screen t={mm:02d}:{ss:02d}",
                           "ref_id": h["ref_id"], "detail": h["detail"],
                           "t_s": h["t_s"], "session_id": h.get("session_id")})
         else:
@@ -302,6 +306,24 @@ def source_chips(hits):
             chips.append({"kind": h["kind"], "label": h["label"], "ref_id": h["ref_id"],
                           "detail": h["detail"], "t_s": h["t_s"], "session_id": h.get("session_id")})
     return chips
+
+
+def _clean_citations(md: str) -> str:
+    """Normalize citation bracket tokens on the fly:
+      - Attach stray `][Séance` (right bracket then immediately bracket) to previous word with a space.
+      - Ensure exactly one space before each `[Séance …]`, `[Doc …]`, `[CONTEXT …]`.
+      - Drop dangling brackets at end of string that aren't closed.
+    """
+    if not md:
+        return md
+    import re
+    md = re.sub(r"\)\s*\[", r") [", md)  # keep close-paren [   — one space
+    md = re.sub(r"(?<!\s)\[", " [", md)  # add missing space before [
+    md = re.sub(r"\[\s+", "[", md)  # collapse spaces after [
+    # strip orphan trailing bracket like "... and.)" with no close
+    if md.rstrip().endswith("["):
+        md = md.rstrip()[:-1].rstrip()
+    return md.strip()
 
 
 def answer(question: str, hits, db, module_id, session_id, ai: dict | None = None, profile_id: int | None = None,
@@ -342,7 +364,7 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
             data = r.json()
             text = data["choices"][0]["message"]["content"].strip()
             tokens = data.get("usage", {}).get("total_tokens", 0)
-            return text, source_chips(hits), tokens, ai["source"] or "env"
+            return _clean_citations(text), source_chips(hits), tokens, ai["source"] or "env"
         except Exception:
             pass  # fall through to deterministic extractive mock, never invent
 

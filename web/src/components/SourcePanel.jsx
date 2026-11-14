@@ -9,7 +9,7 @@ const navigate = (path) => {
 
 export default function SourcePanel({ source, onClose }) {
   if (!source) return null
-  const isVideo = source.kind === 'seance'
+  const isVideo = source.kind === 'seance' || source.kind === 'screen'
   const label = source.label || 'Source'
   const action = isVideo
     ? { text: 'Ouvrir la séance →', run: () => navigate(`/sessions?session=${source.session_id || source.ref_id}`) }
@@ -29,7 +29,7 @@ export default function SourcePanel({ source, onClose }) {
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold text-text">{label}</div>
-              <div className="text-[11px] text-muted">{isVideo ? 'Extrait vidéo de la séance' : 'Document du cours'}</div>
+              <div className="text-[11px] text-muted">{source.kind === 'screen' ? 'Écran partagé pendant la séance' : isVideo ? 'Extrait vidéo de la séance' : 'Document du cours'}</div>
             </div>
           </div>
           {source.detail && (

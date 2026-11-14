@@ -182,7 +182,7 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {msg.sources.map((s, i) => (
                     <button key={i} onClick={() => setSource(s)} className="flex items-center gap-1 text-[10px] text-info border border-info/30 bg-info/5 rounded-full px-2 py-0.5 hover:bg-info/15 transition-colors">
-                      {s.kind === 'seance' ? <Video size={10} /> : <FileText size={10} />}{s.label || 'Source'}
+                      {s.kind === 'seance' ? <Video size={10} /> : s.kind === 'screen' ? <MonitorPlay size={10} /> : <FileText size={10} />}{s.label || 'Source'}
                     </button>
                   ))}
                 </div>
