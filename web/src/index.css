@@ -148,36 +148,6 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible { outline: 2px
 @media (prefers-reduced-motion: reduce) { .bar-h, .status-ring { animation: none !important; } }
 
 
-/* ============ Aurora gradient — northern lights, calm + cinematic ============ */
-.aurora-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.aurora-blob { position: absolute; border-radius: 9999px; filter: blur(90px); will-change: transform; }
-.aurora-1 { top: -22%; left: -14%; width: 58vmax; height: 58vmax; opacity: .42;
-  background: radial-gradient(circle at 42% 42%, rgba(16,185,129,.34) 0%, rgba(16,185,129,.10) 45%, transparent 68%);
-  animation: auroraA 44s ease-in-out infinite alternate; }
-.aurora-2 { top: 18%; right: -18%; width: 52vmax; height: 52vmax; opacity: .32;
-  background: radial-gradient(circle at 55% 45%, rgba(34,211,238,.30) 0%, rgba(34,211,238,.08) 46%, transparent 70%);
-  animation: auroraB 38s ease-in-out infinite alternate; animation-delay: -12s; }
-.aurora-3 { bottom: -28%; left: 6%; width: 60vmax; height: 60vmax; opacity: .34;
-  background: radial-gradient(circle at 50% 55%, rgba(167,139,250,.28) 0%, rgba(96,165,250,.08) 50%, transparent 70%);
-  animation: auroraC 52s ease-in-out infinite alternate; animation-delay: -22s; }
-.aurora-4 { top: 34%; left: 38%; width: 46vmax; height: 46vmax; opacity: .28;
-  background: radial-gradient(circle at 50% 50%, rgba(45,212,191,.26) 0%, rgba(45,212,191,.07) 48%, transparent 70%);
-  animation: auroraB 47s ease-in-out infinite alternate-reverse; animation-delay: -8s; }
-/* one long ribbon sweeping across the top third, like a northern-lights curtain */
-.aurora-ribbon { position: absolute; top: 6%; left: -35%; width: 170%; height: 34%;
-  background: linear-gradient(100deg,
-    transparent 4%, rgba(110,231,183,.16) 22%, rgba(34,211,238,.17) 38%,
-    rgba(56,189,248,.13) 54%, rgba(167,139,250,.15) 70%, rgba(110,231,183,.14) 84%, transparent 96%);
-  filter: blur(64px); transform: skewY(-5deg); will-change: transform;
-  animation: auroraRibbon 56s ease-in-out infinite alternate; }
-@keyframes auroraA { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(9%, 13%, 0) scale(1.18); } }
-@keyframes auroraB { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(-13%, 11%, 0) scale(1.14); } }
-@keyframes auroraC { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(12%, -9%, 0) scale(1.2); } }
-@keyframes auroraRibbon { from { transform: translate3d(-8%, 0, 0) skewY(-5deg); opacity: .7; } to { transform: translate3d(10%, 22%, 0) skewY(-3deg); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .aurora-blob, .aurora-ribbon { animation: none !important; }
-}
-
 /* ============ Chart pulses (sparkline end-dot + value tick) ============ */
 @keyframes sparkDotPulse { 0%,100% { transform: scale(1); opacity: .35; } 50% { transform: scale(1.9); opacity: .12; } }
 .spark-dot-halo { transform-origin: center; transform-box: fill-box; animation: sparkDotPulse 2.2s ease-in-out infinite; }
