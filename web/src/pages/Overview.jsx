@@ -70,7 +70,6 @@ export default function Overview({ go }) {
   return (
     <div className="p-4 md:p-6 max-w-6xl mx-auto">
       <div className="relative flex flex-wrap items-end justify-between gap-3 mb-5">
-        <div className="watermark hidden md:block" aria-hidden="true">VIRTUAL TEACHER</div>
         <div>
           <h1 className="font-display font-extrabold text-3xl md:text-4xl text-text tracking-tight">Bonjour{firstName ? <>, <span className="text-amber">{firstName}</span></> : ''} 👋</h1>
           {studyLine && <p className="text-[12px] text-amber/90 mt-1.5 font-medium">{studyLine}</p>}
