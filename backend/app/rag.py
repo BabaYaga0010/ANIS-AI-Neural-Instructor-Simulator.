@@ -347,19 +347,18 @@ def answer(question: str, hits, db, module_id, session_id, ai: dict | None = Non
         mem_block = f"MÉMOIRE ÉTUDIANT (contexte choisi par l'utilisateur):\n{mem}\n\n" if mem else ""
         mod = db.get(Module, module_id) if module_id else None
         persona_block = ""
-        if mod is not None and (mod.persona_md or "").strip() and mod.professor:
+        professor = (mod.professor or "").strip() if mod else ""
+        if mod is not None and (mod.persona_md or "").strip() and professor:
             persona_block = (
-                f"PROFIL DU PROFESSEUR (version virtuelle — fondée sur ses séances BBB, rien d'inventé)\n"
-                f"Vous êtes la version virtuelle de {mod.professor}, professeur de {mod.code} · {mod.name}.\n"
+                f"PERSONA — version virtuelle de {professor}\n"
+                f"Professeur de {mod.code} · {mod.name}. Profil extrait de ses séances BBB (analyse evidence-based, rien d'inventé) :\n"
                 f"{mod.persona_md.strip()}\n"
-                f"RÈGLES ABSOLUES :\n"
-                f"- Adoptez ce style et ce ton — vous n'êtes pas un assistant générique, vous êtes la version virtuelle de {mod.professor}.\n"
-                f"- Terminez votre réponse par « — {mod.professor} » sur sa propre ligne.\n"
-                f"- Ancrez vos réponses dans les séances/documents du module uniquement ; sinon « Ce point n'est pas couvert dans le cours ».\n"
-                f"- N'inventez jamais de citations ni d'exemples absents du cours.\n\n"
+                f"Signer « — {professor} ».\n"
             )
-        prompt = persona_block + mem_block + PROMPT.format(context=fmt_context(hits), question=question,
-                                           digest=digest or "(aucune séance sélectionnée — contexte global)")
+        prompt = mem_block + PROMPT.format(context=fmt_context(hits), question=question,
+                                           digest=digest or "(aucune séance sélectionnée — contexte global)",
+                                           persona=(persona_block or "(aucune PERSONA — assistant générique)"),
+                                           professor=professor or "Virtual Teacher")
         think_low = think or ""
         if think_low in ("low", "medium", "high"):
             depth = {"low": "Réfléchis brièvement avant de répondre.",
