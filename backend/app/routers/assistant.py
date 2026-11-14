@@ -68,6 +68,9 @@ def _session_out(db, cs: ChatSession, with_preview: bool = True) -> dict:
     out = {"id": cs.id, "title": cs.title, "scope_module_id": cs.scope_module_id,
            "scope_session_id": cs.scope_session_id,
            "scope_label": scope_label,
+           "scope_module_code": mod.code if mod else None,
+           "scope_module_name": mod.name if mod else None,
+           "scope_session_title": sess.title if sess else None,
            "message_count": len(msgs),
            "created_at": cs.created_at.isoformat(), "updated_at": cs.updated_at.isoformat(),
            "model_override": cs.model_override or "", "think_level": cs.think_level or ""}

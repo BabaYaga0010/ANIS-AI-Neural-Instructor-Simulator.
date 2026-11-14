@@ -173,6 +173,36 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
   }
 
   const fmtDate = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) } catch { return '' } }
+  const groupSessions = (list) => {
+    const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
+    const today = sod(new Date())
+    const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1)
+    const week = new Date(today); week.setDate(today.getDate() - 6)
+    const buckets = [
+      { key: 'today', label: "Aujourd'hui", items: [] },
+      { key: 'yesterday', label: 'Hier', items: [] },
+      { key: 'week', label: 'Cette semaine', items: [] },
+      { key: 'older', label: 'Plus anciennes', items: [] },
+    ]
+    for (const sess of list) {
+      const d = sod(new Date(sess.updated_at))
+      if (d >= today) buckets[0].items.push(sess)
+      else if (d >= yesterday) buckets[1].items.push(sess)
+      else if (d >= week) buckets[2].items.push(sess)
+      else buckets[3].items.push(sess)
+    }
+    // items within a bucket sorted module -> seance -> recency, so same-module chats sit together
+    for (const b of buckets) {
+      b.items.sort((a, b2) => {
+        const ma = a.scope_module_code || '', mb = b2.scope_module_code || ''
+        if (ma !== mb) return ma.localeCompare(mb)
+        const ta = a.scope_session_title || '', tb = b2.scope_session_title || ''
+        if (ta !== tb) return ta.localeCompare(tb)
+        return new Date(b2.updated_at) - new Date(a.updated_at)
+      })
+    }
+    return buckets.filter(b => b.items.length > 0)
+  }
 
   const current = sessions.find(s => s.id === currentId) || null
 
@@ -332,7 +362,14 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
       <div className="overflow-y-auto flex flex-col gap-1 min-h-0 flex-1">
         {loadingSessions && <div className="text-[11px] text-muted text-center py-4 flex items-center justify-center gap-2"><Loader2 size={12} className="animate-spin" />Chargement…</div>}
         {!loadingSessions && sessions.length === 0 && <div className="text-[11px] text-muted text-center py-6">Aucune conversation pour l’instant.</div>}
-        {sessions.map(s => (
+        {groupSessions(sessions).map(bucket => (
+          <div key={bucket.key}>
+            <div className="flex items-center gap-2 pt-1 pb-1">
+              <span className="text-[9px] uppercase tracking-widest text-muted/80 font-semibold">{bucket.label}</span>
+              <span className="text-[9px] text-muted/50">{bucket.items.length}</span>
+              <span className="flex-1 h-px bg-border/50" />
+            </div>
+            {bucket.items.map(s => (
           <div key={s.id} className={`group rounded-xl border px-2.5 py-2 cursor-pointer transition-colors ${s.id === currentId ? 'border-amber/40 bg-amber/5' : 'border-transparent hover:border-border hover:bg-base'}`} onClick={() => openSession(s.id)}>
             {editingId === s.id ? (
               <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
@@ -345,7 +382,13 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
                 <MessageSquare size={13} className="text-muted mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-medium text-text leading-4 line-clamp-2">{s.title}</div>
-                  <div className="text-[9px] text-muted mt-0.5">{s.scope_label} · {fmtDate(s.updated_at)}{s.message_count ? ` · ${s.message_count} msg` : ''}</div>
+                  <div className="flex items-center gap-1 mt-1 flex-wrap">
+                    {s.scope_module_code
+                      ? <span className="text-[8px] font-semibold text-amber/85 bg-amber/10 border border-amber/20 rounded px-1.5 py-0.5 leading-none">{s.scope_module_code}{s.scope_module_name ? <span className="font-normal text-muted"> · {s.scope_module_name}</span> : null}</span>
+                      : <span className="text-[8px] font-medium text-muted bg-base border border-border rounded px-1.5 py-0.5 leading-none">Général</span>}
+                    {s.scope_session_title && <span className="text-[8px] text-text/80 bg-base border border-border rounded px-1.5 py-0.5 leading-none max-w-[150px] truncate">{s.scope_session_title}</span>}
+                    <span className="text-[8px] text-muted/80">{fmtDate(s.updated_at)}{s.message_count ? ` · ${s.message_count} msg` : ''}</span>
+                  </div>
                 </div>
                 <div className="hidden group-hover:flex flex-col gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                   <button onClick={() => startRename(s)} aria-label="Renommer" className="text-muted hover:text-text p-0.5"><Pencil size={11} /></button>
@@ -353,6 +396,8 @@ export default function AskTeacher({ embedded = false, module, variant = 'ask', 
                 </div>
               </div>
             )}
+          </div>
+            ))}
           </div>
         ))}
       </div>
