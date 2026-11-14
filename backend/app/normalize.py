@@ -287,7 +287,7 @@ def sync_timeline(keyframes: list[dict] | None, transcript_segments: list[dict] 
 def teacher_frame(mod_code: str, module_title: str, duration_min: int, participants: int, teacher_name: str = "") -> str:
     """Self-contained Teacher frame: the digest teaches its reader how to use it."""
     teacher = f"**Prof:** {teacher_name}\n" if teacher_name else ""
-    return f"""# Virtual Teacher — Big Data lecture digest
+    return f"""# Virtual Teacher — {module_title} ({mod_code}) lecture digest
 **Module:** {mod_code} · {module_title}
 {teacher}**Séance:** 1 séance unique · durée {duration_min} min · participants {participants}
 
@@ -333,7 +333,7 @@ def teacher_frame(mod_code: str, module_title: str, duration_min: int, participa
 - Si tu ne trouves pas : "Cette séance ne couvre pas ce point" — rien d'autre
 
 **Ce que la séance COUVRE précisément :**
-{mod_code} — Big Data: volumétrie, 3V (Volume/Vélocité/Variété), 4ème V (Véracité), 5ème V (Valeur), 6ème V, projets universitaires/international (Planetary SKIN NASA/ISRO, LSST Chile, Cancer Genome ICGC, Healthmap ResistanceOpen, Dynamo Amazon 2004, BigTable Google 2005), MBB 4G/IoT, Plane Orbit, Mohamed Loussifi/Institut SupMTI (Cours prof RIM ZIDANE).
+{mod_code} — {module_title}. (Le contenu de cette séance — voir Résumé et Transcription verbatim. Cite les sources, ne présume pas d'autre contenu.)
 
 ---
 """
