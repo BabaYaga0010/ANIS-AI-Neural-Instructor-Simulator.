@@ -284,11 +284,12 @@ def sync_timeline(keyframes: list[dict] | None, transcript_segments: list[dict] 
         pairs.append((t, f"[{ts} screen] {body_vlm}", f"[{ts} prof] {body_prof}"))
     return pairs
 
-def teacher_frame(mod_code: str, module_title: str, duration_min: int, participants: int) -> str:
+def teacher_frame(mod_code: str, module_title: str, duration_min: int, participants: int, teacher_name: str = "") -> str:
     """Self-contained Teacher frame: the digest teaches its reader how to use it."""
+    teacher = f"**Prof:** {teacher_name}\n" if teacher_name else ""
     return f"""# Virtual Teacher — Big Data lecture digest
 **Module:** {mod_code} · {module_title}
-**Séance:** 1 séance unique · durée {duration_min} min · participants {participants}
+{teacher}**Séance:** 1 séance unique · durée {duration_min} min · participants {participants}
 
 ## Comment lire et répondre à cette note (TEACHER FRAME, à respecter.striictly)
 
@@ -351,7 +352,8 @@ def build_full_digest(session_fields: dict, chat: list[dict],
     head = teacher_frame(session_fields.get("module_code",""),
                           session_fields.get("module_title",""),
                           int((session_fields.get("duration_s") or 0)//60),
-                          int(session_fields.get("participants") or 0))
+                          int(session_fields.get("participants") or 0),
+                          session_fields.get("teacher_name") or "")
     md_meta = head + assemble_digest(session_fields, chat, notes, homework, transcript_segments)
 
     # Evidence bag for verification (everything visible to the LLM)
