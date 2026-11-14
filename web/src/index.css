@@ -7,6 +7,7 @@
   --accent: #F2B880; --accent-rgb: 242 184 128;
   --base:  5 5 5;      /* #050505 */
   --panel: 13 13 13;   /* #0D0D0D */
+  --sidebar: 9 9 9;    /* darker than panel — GitHub/Linear pattern */
   --panel2: 17 17 17;  /* #111111 */
   --border: 30 30 30;  /* #1E1E1E */
   --text:  245 245 245;/* #F5F5F5 */
@@ -27,18 +28,11 @@
   --vignette-strength: rgba(60,50,30,.10);
   --grain-opacity: .035;
 }
-[data-theme="encre"] {
-  --base: 14 20 28;    --panel: 21 29 41;    --panel2: 27 36 49;    --border: 35 46 64;
-  --text: 232 236 243; --muted: 122 134 153;
-  --ok: 52 211 153; --warn: 251 191 36; --bad: 248 113 113; --info: 96 165 250;
-  --vt-bubble: #EBA055; --vt-bars: #0E141C;
-  --vignette-strength: rgba(0,0,0,.38);
-  --grain-opacity: .05;
-}
 [data-theme="github"] {
   /* GitHub Dark — proven community palette */
   --base: 13 17 23;   /* #0D1117 */
   --panel: 22 27 34;  /* #161B22 */
+  --sidebar: 1 4 9;   /* #010409 — GitHub's own sidebar */
   --panel2: 28 33 40; /* #1C2128 */
   --border: 48 54 61; /* #30363D */
   --text: 230 237 243;/* #E6EDF3 */
@@ -48,35 +42,14 @@
   --vignette-strength: rgba(1,4,9,.45);
   --grain-opacity: .05;
 }
-[data-theme="zinc"] {
-  /* Shadcn / Tailwind Zinc — modern SaaS dark */
-  --base: 9 9 11;     /* #09090B */
-  --panel: 24 24 27;  /* #18181B */
-  --panel2: 31 31 35; /* #1F1F23 */
-  --border: 39 39 42; /* #27272A */
-  --text: 250 250 250;/* #FAFAFA */
-  --muted: 161 161 170;/* #A1A1AA */
-  --ok: 52 211 153; --warn: 251 191 36; --bad: 248 113 113; --info: 96 165 250;
-  --vt-bubble: #EBA055; --vt-bars: #09090B;
-  --vignette-strength: rgba(0,0,0,.4);
-  --grain-opacity: .05;
-}
 [data-theme="argent"] {
   /* Studio Argent — cool light grey (paper, not cream) */
-  --base: 250 250 250; --panel: 255 255 255; --panel2: 244 244 245; --border: 228 228 231;
+  --base: 250 250 250; --panel: 255 255 255; --sidebar: 244 244 245; --panel2: 244 244 245; --border: 228 228 231;
   --text: 24 24 27;    --muted: 113 113 122;
   --ok: 5 150 105; --warn: 217 119 6; --bad: 220 38 38; --info: 37 99 235;
   --vt-bubble: #141414; --vt-bars: #EBA055;
   --vignette-strength: rgba(30,30,40,.08);
   --grain-opacity: .03;
-}
-[data-theme="sepia"] {
-  --base: 244 239 230; --panel: 251 248 239; --panel2: 234 228 214; --border: 221 213 196;
-  --text: 43 38 30;    --muted: 125 118 106;
-  --ok: 4 120 87; --warn: 180 83 9; --bad: 185 28 28; --info: 29 78 216;
-  --vt-bubble: #2B261E; --vt-bars: #EBA055;
-  --vignette-strength: rgba(80,65,35,.10);
-  --grain-opacity: .04;
 }
 
 html, body { background: rgb(var(--base)); transition: background .3s ease, color .3s ease; }

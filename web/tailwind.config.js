@@ -4,6 +4,7 @@ export default {
     extend: {
       colors: {
         base: 'rgb(var(--base) / <alpha-value>)', panel: 'rgb(var(--panel) / <alpha-value>)',
+        sidebar: 'rgb(var(--sidebar) / <alpha-value>)',
         panel2: 'rgb(var(--panel2) / <alpha-value>)', border: 'rgb(var(--border) / <alpha-value>)',
         text: 'rgb(var(--text) / <alpha-value>)', muted: 'rgb(var(--muted) / <alpha-value>)',
         accent: 'rgb(var(--accent-rgb) / <alpha-value>)', amber: 'rgb(var(--accent-rgb) / <alpha-value>)',

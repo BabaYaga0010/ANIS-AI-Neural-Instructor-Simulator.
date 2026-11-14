@@ -24,7 +24,7 @@ export default function Sidebar({ route, onNavigate, onOpenPalette, mobileOpen, 
   const { user, logout } = useAuth()
   const active = NAV.flatMap(g => g.items).some(i => i.key === route) ? route : (route === 'modules' ? 'modules' : route)
   const content = (
-    <aside className="w-[248px] shrink-0 h-full bg-panel border-r border-border flex flex-col py-4 px-3">
+    <aside className="w-[248px] shrink-0 h-full bg-sidebar border-r border-border flex flex-col py-4 px-3">
       <div className="flex items-center gap-2.5 px-2 mb-4">
         <VTMark size={44} />
         <div className="leading-tight">
