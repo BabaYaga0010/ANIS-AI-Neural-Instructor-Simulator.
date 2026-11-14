@@ -161,7 +161,8 @@ def retrieve(db, question: str, module_id: int | None, session_id: int | None, k
                 sess_cache[h["session_id"]] = s
             mod = db.get(Module, s.module_id)
             mm, ss = divmod(int(h["t_s"]), 60)
-            who = "Prof" if h.get("sender_role") == "MODERATOR" else (h.get("sender") or "student")
+            from .normalize import _student_mask
+            who = "Prof" if h.get("sender_role") == "MODERATOR" else _student_mask(h.get("sender") or "")
             out.append({
                 "kind": "chat",
                 "label": f"Chat t={mm}:{ss:02d} · {who}",
