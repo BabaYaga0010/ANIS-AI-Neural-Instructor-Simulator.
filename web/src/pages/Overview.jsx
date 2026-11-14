@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api.js'
 import { fmtDate, fmtDuration } from '../lib/format.js'
-import { BarChart } from '../components/widgets.jsx'
+import { BarChart, ProgressRing, Sparkline } from '../components/widgets.jsx'
 
 const item = { hidden: { opacity: 0, y: 14 }, show: i => ({ opacity: 1, y: 0, transition: { delay: i * 0.06, duration: 0.4 } }) }
 const isThisWeek = (d) => { const dt = new Date(d); if (isNaN(dt)) return false; const now = new Date(); const diff = (now - dt) / 86400000; return diff >= 0 && diff < 7 }
@@ -51,6 +51,17 @@ export default function Overview({ go }) {
     for (const s0 of list) { const d = new Date(s0.date); if (isNaN(d)) continue; const diff = Math.floor((now - d) / 86400000); if (diff < 0 || diff >= 7) continue; counts[(d.getDay() + 6) % 7] += 1 }
     return days.map((label, i) => ({ label, value: counts[i] }))
   })()
+  const weekSpark = weekBars.map(d => d.value)
+  const weeklyTrend = (() => {
+    const now = new Date()
+    const buckets = Array.from({ length: 6 }, (_, w) => ({ label: `S-${5 - w}`, value: 0 }))
+    for (const s0 of list) {
+      const d = new Date(s0.date); if (isNaN(d)) continue
+      const diffW = Math.floor((now - d) / (7 * 86400000))
+      if (diffW >= 0 && diffW < 6) buckets[5 - diffW].value += 1
+    }
+    return buckets
+  })()
   const statusMix = (() => {
     const ok = list.filter(s0 => s0.status === 'ready').length
     return { ready: ok, other: Math.max(0, list.length - ok), total: list.length }
@@ -65,20 +76,36 @@ export default function Overview({ go }) {
           {studyLine && <p className="text-[12px] text-amber/90 mt-1.5 font-medium">{studyLine}</p>}
           <p className="text-sm text-muted mt-0.5">Voici ce que votre assistant a préparé pour vous.</p>
         </div>
-        <button onClick={() => go('/pipeline')} className="flex items-center gap-2 text-xs text-amber border border-amber/30 rounded-full px-3 py-2 hover:bg-amber/10 transition-colors">
-          <Radio size={13} className="pulse-dot" /> {activeJob ? `Ingestion en cours — ${activeJob.step || 'traitement'}` : 'Nouvelle ingestion BBB'}
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-xl border border-border p-1 bg-base" role="group" aria-label="Mode d'affichage de l'aperçu">
+            {[['list', <List key="l" size={12} />, 'Liste'], ['charts', <BarChart3 key="c" size={12} />, 'Graphes']].map(([k, icon, label]) => (
+              <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold transition-colors ${view === k ? 'bg-amber text-[#000000]' : 'text-muted hover:text-text'}`}>{icon}{label}</button>
+            ))}
+          </div>
+          <button onClick={() => go('/pipeline')} className="flex items-center gap-2 text-xs text-amber border border-amber/30 rounded-full px-3 py-2 hover:bg-amber/10 transition-colors">
+            <Radio size={13} className="pulse-dot" /> {activeJob ? `Ingestion en cours — ${activeJob.step || 'traitement'}` : 'Nouvelle ingestion BBB'}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         {[
-          { label: 'Séances cette semaine', value: weekCount, icon: <CalendarClock size={16} />, suffix: '' },
-          { label: 'Séances ingérées', value: list.length, icon: <FileAudio size={16} />, suffix: '' },
-          { label: 'Séances prêtes', value: readyCount, icon: <CheckSquare size={16} />, suffix: '' },
+          { key: 'week', label: 'Séances cette semaine', value: weekCount, icon: <CalendarClock size={16} /> },
+          { key: 'ing',  label: 'Séances ingérées',     value: list.length, icon: <FileAudio size={16} /> },
+          { key: 'ready',label: 'Séances prêtes',       value: readyCount,  icon: <CheckSquare size={16} /> },
         ].map((s, i) => (
-          <motion.div custom={i} variants={item} initial="hidden" animate="show" key={s.label} className="card card-hover p-4">
+          <motion.div custom={i} variants={item} initial="hidden" animate="show" key={s.key} className="card card-hover p-4">
             <div className="flex items-center justify-between text-muted mb-2"><span className="section-label !text-muted">{s.label}</span>{s.icon}</div>
-            <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} suffix={s.suffix} />}</div>
+            {view === 'list' ? (
+              <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
+            ) : (
+              <div className="flex items-end justify-between gap-2 pt-1">
+                <div className="font-display font-extrabold text-3xl text-amber tabular-nums">{sessions === null ? <span className="text-muted text-lg">…</span> : <CountUp value={s.value} />}</div>
+                {s.key === 'week' && <Sparkline points={weekSpark.length === 7 ? weekSpark : [0,0,0,0,0,0,0]} width={104} height={34} stroke="rgb(var(--accent-rgb))" className="w-[104px]" />}
+                {s.key === 'ing' && <BarChart data={weeklyTrend} height={36} className="w-[128px]" />}
+                {s.key === 'ready' && <ProgressRing size={44} stroke={5} progress={list.length ? readyCount / list.length : 0} sub="prêtes" />}
+              </div>
+            )}
           </motion.div>
         ))}
       </div>
@@ -90,7 +117,7 @@ export default function Overview({ go }) {
           <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
         </div>
         {sessions === null && <div className="text-sm text-muted py-4 text-center">Chargement…</div>}
-        {sessions !== null && pourVous.length === 0 && (
+        {sessions !== null && view === 'list' && pourVous.length === 0 && (
           <div className="flex items-center gap-3 text-[12px] text-muted py-3">
             <Inbox size={16} className="shrink-0" />
             {interest.length > 0
@@ -98,7 +125,20 @@ export default function Overview({ go }) {
               : 'Aucune séance ingérée pour l’instant — elles apparaîtront ici dès la première ingestion.'}
           </div>
         )}
-        {pourVous.length > 0 && (
+        {view === 'charts' && byModule.length > 0 && (
+          <div className="space-y-1.5 mt-1">
+            {byModule.map((d, i) => (
+              <div key={d.label} className="flex items-center gap-2">
+                <span className="w-12 shrink-0 text-[9px] font-bold text-amber bg-amber/10 border border-amber/25 rounded-md px-1 py-0.5 text-center">{d.label}</span>
+                <div className="flex-1 h-4 rounded-md bg-base border border-border overflow-hidden">
+                  <div className="h-full rounded-r-md bar-h" style={{ width: `${(d.value / maxModule) * 100}%`, animationDelay: `${i * 110 + 100}ms`, background: 'linear-gradient(90deg, rgb(var(--accent-rgb) / .55), rgb(var(--accent-rgb) / .95))' }} />
+                </div>
+                <span className="w-5 text-right text-[10px] font-semibold text-text tabular-nums">{d.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {view === 'list' && pourVous.length > 0 && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-1">
             {pourVous.map(s => (
               <button key={s.id} onClick={() => go('/sessions')} className="text-left rounded-xl border border-border hover:border-amber/30 bg-base/60 p-3 transition-colors group">
@@ -128,15 +168,8 @@ export default function Overview({ go }) {
         {/* latest summaries / pipeline */}
         <div className="card p-5 lg:col-span-3">
           <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
-            <div className="section-label">Derniers résumés</div>
-            <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-lg border border-border p-0.5 bg-base" role="group" aria-label="Mode d'affichage">
-                {[['list', <List key="l" size={12} />, 'Liste'], ['charts', <BarChart3 key="c" size={12} />, 'Graphes']].map(([k, icon, label]) => (
-                  <button key={k} onClick={() => setView(k)} aria-pressed={view === k} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[10px] font-semibold transition-colors ${view === k ? 'bg-amber text-[#000000]' : 'text-muted hover:text-text'}`}>{icon}{label}</button>
-                ))}
-              </div>
-              <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
-            </div>
+            <div className="section-label">Derniers résumés {view === 'charts' && <span className="text-[9px] normal-case font-normal text-muted">— mode graphes (bouton en haut)</span>}</div>
+            <button onClick={() => go('/sessions')} className="text-[11px] text-amber hover:underline flex items-center gap-1">Tout voir <ChevronRight size={12} /></button>
           </div>
           {sessions === null && <div className="text-sm text-muted py-8 text-center">Chargement…</div>}
           {sessions !== null && latest.length === 0 && (
