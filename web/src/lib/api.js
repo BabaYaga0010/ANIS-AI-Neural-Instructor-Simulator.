@@ -136,6 +136,13 @@ export const api = {
     a.href = url; a.download = `seance-${sessionId}-anki.txt`; a.click()
     URL.revokeObjectURL(url)
   },
+  fetchDocumentBlob: async (id) => {
+    const t = getToken()
+    const res = await fetch(`/api/documents/${id}/file`, { headers: t ? { Authorization: 'Bearer ' + t } : {} })
+    if (!res.ok) throw new ApiError(res.status, 'preview', 'Aperçu indisponible.')
+    const blob = await res.blob()
+    return { url: URL.createObjectURL(blob), type: blob.type || res.headers.get('content-type') || '' }
+  },
   openDocument: async (id) => {
     const t = getToken()
     const res = await fetch(`/api/documents/${id}/file`, { headers: t ? { Authorization: `Bearer ${t}` } : {} })

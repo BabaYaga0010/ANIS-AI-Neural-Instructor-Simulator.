@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, UploadCloud, FileText, FileQuestion, BookOpen, Download, Trash2 } from 'lucide-react'
+import { Search, UploadCloud, FileText, FileQuestion, BookOpen, Download, Trash2, Loader2 } from 'lucide-react'
 import EmptyState from '../components/EmptyState.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { api } from '../lib/api.js'
@@ -24,6 +24,9 @@ export default function Documents({ embedded = false, moduleId, onGoSessions }) 
   const [uploadType, setUploadType] = useState('support')
   const [seances, setSeances] = useState([])
   const [seanceMap, setSeanceMap] = useState({})
+  const [docUrl, setDocUrl] = useState(null)
+  const [docType, setDocType] = useState('')
+  const [docLoading, setDocLoading] = useState(false)
   const fileRef = useRef()
 
   const load = useCallback(() => {
@@ -50,6 +53,20 @@ export default function Documents({ embedded = false, moduleId, onGoSessions }) 
 
   const filtered = docs || []
   const selected = filtered.find(d => d.id === selectedId) || filtered[0]
+
+  // Inline preview: fetch the file with auth, render PDFs/images/First page scrollable
+  useEffect(() => {
+    let revoked = null
+    if (!selected?.id) { setDocUrl(null); setDocType(''); setDocLoading(false); return }
+    const name = (selected.name || selected.filename || '').toLowerCase()
+    const isPreviewable = /\.(pdf|png|jpe?g|webp)$/.test(name) || selected.mime_type?.startsWith('image/') || selected.mime_type === 'application/pdf'
+    if (!isPreviewable) { setDocUrl(null); setDocType(''); setDocLoading(false); return }
+    setDocLoading(true)
+    setDocUrl(null)
+    api.fetchDocumentBlob(selected.id).then(({ url, type }) => { revoked = url; setDocUrl(url); setDocType(type); setDocLoading(false) })
+      .catch(() => { setDocLoading(false) })
+    return () => { if (revoked) URL.revokeObjectURL(revoked) }
+  }, [selected?.id])
 
   const upload = async (files) => {
     const arr = [...files]
@@ -151,14 +168,20 @@ export default function Documents({ embedded = false, moduleId, onGoSessions }) 
         <div className="flex items-center gap-2 text-xs text-text min-w-0"><FileText size={13} className="text-amber shrink-0" /><span className="truncate">{selected ? (selected.name || selected.filename) : 'Aucun document'}</span></div>
         {selected && <button onClick={() => api.downloadDocument(selected.id, selected.name || selected.filename).catch(e => toast(e.message))} className="flex items-center gap-1.5 text-[11px] text-amber hover:underline shrink-0"><Download size={12} />Télécharger</button>}
       </div>
-      <div className="flex-1 overflow-y-auto bg-[#0D0D0F] p-6 flex items-center justify-center">
-        {!selected ? <EmptyState icon={<BookOpen size={24} />} title="Rien à prévisualiser" hint="Sélectionnez ou déposez un document." /> : (
-          <div className="w-full max-w-md bg-[#F5F1E8] text-[#1c1c1e] rounded-md shadow-xl p-6 font-serif">
-            <div className="text-[9px] uppercase tracking-[.2em] text-[#8a6d3b] mb-1">{TYPE_LABEL[selected.type] || 'Document'} — SupMTI</div>
-            <h3 className="text-lg font-bold leading-snug">{(selected.name || selected.filename || '').replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ')}</h3>
-            <hr className="my-3 border-[#d8d2c4]" />
-            <p className="text-[12px] leading-6">Document indexé par l’assistant. Posez vos questions dans « Ask the Teacher » — chaque réponse citra ce document avec la page exacte.</p>
-            <div className="mt-4 flex items-center justify-between text-[9px] text-[#6b675c] font-sans"><span>{selected.pages ? `${selected.pages} pages` : ''}</span><span>{selected.status || 'ready'}</span></div>
+      <div className="flex-1 overflow-hidden bg-[#0D0D0F]">
+        {!selected ? (
+          <div className="h-full flex items-center justify-center p-6"><EmptyState icon={<BookOpen size={24} />} title="Rien à prévisualiser" hint="Sélectionnez ou déposez un document." /></div>
+        ) : docLoading ? (
+          <div className="h-full flex flex-col items-center justify-center gap-3 text-muted text-xs"><Loader2 size={22} className="animate-spin text-amber" />Chargement de l’aperçu…</div>
+        ) : docUrl && (docType.includes('pdf') || /\.pdf$/i.test(selected.name || selected.filename || '')) ? (
+          <iframe key={docUrl} src={`${docUrl}#page=1&view=FitH`} title={`Aperçu ${selected.name || selected.filename || 'document'}`} className="w-full h-full border-0 bg-[#1a1a1e]" />
+        ) : docUrl ? (
+          <div className="h-full overflow-auto flex items-start justify-center p-4"><img src={docUrl} alt={selected.name || selected.filename || 'document'} className="max-w-full h-auto rounded shadow-lg" /></div>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center gap-2 text-muted text-xs p-6 text-center">
+            <BookOpen size={22} className="text-muted/60" />
+            <div>Aperçu non disponible pour <span className="text-text">.{String(selected.name || selected.filename || '').split('.').pop()?.toLowerCase()}</span></div>
+            <button onClick={() => api.downloadDocument(selected.id, selected.name || selected.filename).catch(e => toast(e.message))} className="mt-1 flex items-center gap-1.5 text-[11px] text-amber hover:underline"><Download size={13} />Télécharger le fichier</button>
           </div>
         )}
       </div>
