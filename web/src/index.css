@@ -176,6 +176,7 @@ button:focus-visible, a:focus-visible, [role="tab"]:focus-visible { outline: 2px
 @keyframes auroraRibbon { from { transform: translate3d(-8%, 0, 0) skewY(-5deg); opacity: .7; } to { transform: translate3d(10%, 22%, 0) skewY(-3deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .aurora-blob, .aurora-ribbon { animation: none !important; }
+}
 
 /* ============ Chart pulses (sparkline end-dot + value tick) ============ */
 @keyframes sparkDotPulse { 0%,100% { transform: scale(1); opacity: .35; } 50% { transform: scale(1.9); opacity: .12; } }
