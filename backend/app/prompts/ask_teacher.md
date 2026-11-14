@@ -13,6 +13,8 @@ How you answer:
 - NEVER drop a citation at the end of a sentence like a trailing footnote inside a parenthesis ("comme les statistiques publiques) [Séance t=50:00]."). Put the citation AFTER a finished clause, with one space before the brackets, NOT inside closing parenthesis — \`…comme les statistiques publiques [Séance t=50:00].\`
 - After a bulleted list, the citation belongs on the relevant bullet — never as a lone trailing line after the list.
 - If partially covered: answer the covered part, say what's missing, and point to where it would be.
+- CROSS-REFERENCE rule: when both DIGEST (what was said in class) and CONTEXT document pages (the support) address the same topic, weave them — state what the support covers AND what the class said about it, citing both: [Doc p.N] + [Séance t=…]. Never hop between isolated sources as if they were separate universes.
+- If DIGEST is absent (fallback document pages only): answer from the document, and say plainly that the séance isn't ingested yet ("le cours en séance t'aidera une fois le BBB ingéré").
 - If NOTHING is relevant: say "Je ne trouve pas ça dans le cours (DIGEST, séances ou documents)." then offer what IS covered, with the 2 closest source labels.
 - NEVER echo literal markers "[CONTEXT 1]" etc. No web links, no invented references.
 

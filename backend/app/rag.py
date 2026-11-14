@@ -290,10 +290,16 @@ def seance_digest_md(db, session_id: int, max_chars: int = 8000):
             return []
     key_points = _j(s.key_points)
     homework = _j(s.homework)
+    # A séance created manually without BBB ingest has a placeholder summary — NOT course memory.
+    summary = (s.summary_md or '').strip()
+    placeholder = (not summary or summary in {'Séance créée manuellement.', '(aucune séance ingestée)'}) \
+        and not key_points and not homework and (s.duration_s or 0) == 0
+    if placeholder:
+        return None
     parts = [f"MODULE: {mod.code if mod else ''} — {mod.name if mod else ''}",
              f"SÉANCE: {s.title}",
              f"DATE: {s.date or '?'} · DURÉE: {int((s.duration_s or 0)//60)} min · PARTICIPANTS: {s.participants or '?'}",
-             f"RÉSUMÉ: {(s.summary_md or '').strip()[:700]}"]
+             f"RÉSUMÉ: {summary[:700]}"]
     if key_points:
         parts.append("POINTS CLÉS:\n" + "\n".join(f"- {p}" for p in key_points[:10]))
     if homework:
