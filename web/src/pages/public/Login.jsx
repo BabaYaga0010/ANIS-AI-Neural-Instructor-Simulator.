@@ -31,7 +31,7 @@ export default function Login({ go }) {
     }
   }
 
-  if (showTransition) return <VTTransition onDone={() => window.location.assign(dest)} duration={2100} />
+  if (showTransition) return <VTTransition onDone={() => go(dest)} duration={2100} />
 
   return (
     <AuthLayout>

@@ -159,7 +159,7 @@ function Shell({ path, go }) {
         <TopBar crumbs={crumbs} onMenu={() => setMobileOpen(true)} />
         <main className="flex-1">
           <AnimatePresence mode="wait">
-            <motion.div key={path} initial={{ opacity: 0, scale: 0.97, filter: 'blur(6px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.96, filter: 'blur(6px)' }} transition={{ duration: 0.5, ease: [0.25, 1, 0.5, 1] }}>
+            <motion.div key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}>
               {page}
             </motion.div>
           </AnimatePresence>
