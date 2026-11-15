@@ -6,7 +6,6 @@ import { AuthProvider, useAuth } from './lib/auth.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import SoundFlash from './components/SoundFlash.jsx'
 import TopBar from './components/TopBar.jsx'
-import Intro from './components/Intro.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
 import Landing from './pages/public/Landing.jsx'
 import Signup from './pages/public/Signup.jsx'
@@ -87,7 +86,6 @@ function Router() {
 }
 
 function Shell({ path, go }) {
-  const [introDone, setIntroDone] = useState(() => sessionStorage.getItem('vt2-intro') === 'done')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [modules, setModules] = useState([])
@@ -155,7 +153,6 @@ function Shell({ path, go }) {
       </div>
       <div className="vignette-overlay" aria-hidden="true" />
       <div className="grain-overlay" aria-hidden="true" />
-      {!introDone && <Intro onDone={() => { sessionStorage.setItem('vt2-intro', 'done'); setIntroDone(true) }} />}
       <Sidebar route={activeKey} onNavigate={(k) => go(`/${k}`)} onOpenPalette={() => setPaletteOpen(true)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
       <SoundFlash />
       <div className="flex-1 min-w-0 flex flex-col relative z-[1]">
