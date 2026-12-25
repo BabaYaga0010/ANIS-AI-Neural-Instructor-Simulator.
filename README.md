@@ -1,8 +1,30 @@
+<div align="center">
+
+# ANIS — AI Neural Instructor Simulator
+
+**Virtual Teacher — AI study assistant that attends your online classes**
+
+AI-powered study assistant for engineering students who attend online classes via **BigBlueButton** (BBB). When you can't join a live virtual classroom, Virtual Teacher ingests the recording, extracts every meaningful detail, normalizes it with data-science algorithms, and creates a **"version virtuelle"** of your professor — an AI persona that answers your questions strictly from the course content, with citations to séance timestamps and screens.
+
+<br />
+
+[![FastAPI](https://img.shields.io/badge/FastAPI-005571?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
+[![Python](https://img.shields.io/badge/Python-3776AB?logo=python)](https://www.python.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-07405E?logo=sqlite)](https://www.sqlite.org/)
+[![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+</div>
+
+---
+
 # Virtual Teacher App — SupMTI AI Study Assistant
 
-> **"When I can't be in the classroom, my teacher's virtual version answers me — strictly from what was actually taught."**
+> **\"When I can't be in the classroom, my teacher's virtual version answers me — strictly from what was actually taught.\"**
 
-An AI-powered study assistant for engineering students who attend online classes via **BigBlueButton** (BBB). When you can't join a live virtual classroom, Virtual Teacher ingests the recording, extracts every meaningful detail, normalizes it with data-science algorithms, and creates a **"version virtuelle"** of your professor — an AI persona that answers your questions strictly from the course content, with citations to séance timestamps and screens.
+An AI-powered study assistant for engineering students who attend online classes via **BigBlueButton** (BBB). When you can't join a live virtual classroom, Virtual Teacher ingests the recording, extracts every meaningful detail, normalizes it with data-science algorithms, and creates a **\"version virtuelle\"** of your professor — an AI persona that answers your questions strictly from the course content, with citations to séance timestamps and screens.
 
 ---
 
@@ -316,9 +338,11 @@ All configuration is via environment variables. Copy `.env.example` to `.env` an
 ## Usage
 
 ### 1. Sign up
+
 Register with your email. If `SUPNTI_STRICT=1`, only `@supmti.ac.ma` addresses are accepted.
 
 ### 2. Ingest a séance
+
 Paste a BBB public playback URL on the séance page. The pipeline:
 - Downloads metadata, chat, audio, and screen-share files
 - Transcribes audio (whisper / NVIDIA NIM)
@@ -327,9 +351,11 @@ Paste a BBB public playback URL on the séance page. The pipeline:
 - Produces one `séance.md` digest
 
 ### 3. Ask the Teacher
+
 Open the chat, ask a question about the course. The Virtual Teacher answers strictly from the séance content, with timestamp citations like `[Séance t=12:34]`.
 
 ### 4. Upload supporting documents
+
 Upload PDFs alongside a séance. The RAG system indexes them and weaves them with séance content when answering.
 
 ---
@@ -405,6 +431,7 @@ We welcome contributions! Please:
 6. Open a PR against `master`.
 
 ### Status labels
+
 Use these in PRs and issues: `Done` / `Partial` / `Blocked` / `Untested` / `Recommended`
 
 ---
